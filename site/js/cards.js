@@ -7,5 +7,8 @@ const CARDS = {
     Danylo_Riwnyj: 'INF_Danylo_Riwnyj',
     Dom_Jackson:   'INF_Dom_Jackson',
     Ollie_Hucks:   'INF_Ollie_Hucks'
+  },
+  legends: {                  // former riders -> legend card (gets its own slot in the collection)
+    Robin_Mould:   'LEG_Robin_Mould'
   }
 };

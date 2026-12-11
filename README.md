@@ -14,6 +14,7 @@ site/                     ← what Netlify publishes (netlify.toml: publish = "s
   _headers                caching (card images cached on phones for a week)
   img/                    card fronts (Firstname_Lastname.webp), informs (INF_*.webp),
                           Back.webp, pack.webp, foran.webp
+cards/legend/             make_legend.py renders the Robin Mould legend card
 cards/inform/             how the inform cards are made
   make_informs.py         renders INF_*.webp in the Race Winner layout (needs Playwright + Pillow)
   make_black_map.py       turns map_red.jpg into map_black.jpg (black with faint red roads)
@@ -25,8 +26,14 @@ The 15 base cards are designed on the Claude design canvas "Foran CT Rider Card 
 ## Rules in the page
 
 - Packs hold 5 cards. 1 in 5 packs has an inform in the 5th slot (`INF_RATE` in `index.html`), with the dark reveal.
-- Collection is 15 base + 3 inform = 18. Unfound cards show as "?"; informs sit behind their rider's slot.
+- 1 in 20 packs has a legend instead (`legendRate`), with a black-and-white reveal.
+- Collection is 15 base + 3 inform + 1 legend = 19. Unfound cards show as "?"; informs sit behind their rider's slot.
 - Each phone keeps its own collection in the browser (localStorage key `foran27`).
+
+## Interactions
+
+- Hold and drag on a card to tilt it in 3D; a quick tap moves to the next card.
+- In the collection, tap a found card to zoom in. Drag to tilt; flick left/right to swap between a rider's base and inform card; tap outside to close.
 
 ## Add an inform
 

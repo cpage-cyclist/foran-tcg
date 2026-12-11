@@ -1,6 +1,7 @@
 // Pack opening: timeline, rendering and input. Settings live in config.js, the card list in cards.js.
-const ALL=CARDS.base, INFORMS=CARDS.informs, PACK=CFG.packSize, INF_RATE=CFG.informRate;
-const TOTAL=ALL.length+Object.keys(INFORMS).length;
+const ALL=CARDS.base, INFORMS=CARDS.informs, LEGENDS=CARDS.legends||{}, PACK=CFG.packSize, INF_RATE=CFG.informRate, LEG_RATE=CFG.legendRate||0;
+const SPECIALS=[...Object.values(INFORMS),...Object.values(LEGENDS)], TOTAL=ALL.length+SPECIALS.length;
+const nice=k=>k.replace('INF_','In form ').replace('LEG_','Legend ').replace(/_/g,' ');
 const $=id=>document.getElementById(id);
 // Size the 1080x1920 stage with CSS zoom (not a scale transform) so iPhone Safari/Chrome draw
 // layers at their on-screen size. A scale transform made WebKit rasterise every layer at full
@@ -20,11 +21,13 @@ const cards=[...Array(PACK)].map(()=>{const c=document.createElement('div');c.cl
 const gems=[...Array(4)].map(()=>{const g=document.createElement('div');g.className='gem';$('gems').appendChild(g);return g});
 let seed=11;const srnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 const spk=[...Array(24)].map(()=>{const s=document.createElement('div');s.className='spk';$('cam').appendChild(s);return {el:s,x:100+srnd()*880,y:280+srnd()*1200,d:srnd(),z:0.5+srnd()*1.1}});
-const grid=ALL.map(n=>{const d=document.createElement('div');d.className='slot';
- d.innerHTML=(INFORMS[n]?'<div class="gc under"></div>':'')+'<div class="gc top"></div>';$('grid').appendChild(d);return d});
+const SLOTS=[...ALL,...Object.keys(LEGENDS)];
+const grid=SLOTS.map(n=>{const d=document.createElement('div');d.className='slot'+(LEGENDS[n]?' leg':'');
+ d.innerHTML=(INFORMS[n]?'<div class="gc under"></div>':'')+'<div class="gc top"></div>';$('grid').appendChild(d);
+ d.addEventListener('click',()=>openViewer(n));return d});
 function setGC(el,key,under,dark){if(!el)return; const has=owned.has(key);
  el.className='gc'+(under?' under':' top')+(has?(ORDER.includes(key)?' got':''):' unk'+(dark?' dk':''));
- el.style.backgroundImage=has?`url(img/${key}.webp)`:'none'; el.setAttribute('aria-label',has?key.replace('INF_','In form ').replace('_',' '):'Not found yet');}
+ el.style.backgroundImage=has?`url(img/${key}.webp)`:'none'; el.setAttribute('aria-label',has?nice(key):'Not found yet');}
 const fx=$('fx').getContext('2d'); let fxWas=true;
 const HEAVY=['rays','rays2','burst','rainbow','rareGlow','halo','shadow','flash','bgR'].map($);
 // ---------- maths
@@ -41,12 +44,16 @@ const T_R=T_C0+NC*D, T_FLIP=T_R+CFG.t.informCharge, T_REV=T_FLIP+CFG.t.informFli
 let ORDER=[],GEMS=[],NEW=[];
 function newPack(){
  const pool=[...ALL].sort(()=>Math.random()-.5); ORDER=pool.slice(0,PACK);
- INF=Math.random()<INF_RATE; if(INF){const ks=Object.values(INFORMS);ORDER[NC]=ks[Math.floor(Math.random()*ks.length)];}
+ const r=Math.random(), pick=o=>{const ks=Object.values(o);return ks[Math.floor(Math.random()*ks.length)]};
+ KIND=r<LEG_RATE&&Object.keys(LEGENDS).length?'legend':r<LEG_RATE+INF_RATE?'inform':null; INF=!!KIND;
+ if(KIND)ORDER[NC]=pick(KIND==='legend'?LEGENDS:INFORMS);
+ $('rareTxt').textContent=KIND==='legend'?'LEGEND':'IN FORM'; $('wrap').classList.toggle('legend',KIND==='legend');
  RD=INF?CFG.t.informTotal:D; T_G=T_R+RD;
  GEMS=ORDER.map((_,i)=>i===NC&&INF?4:1);
  NEW=ORDER.map(n=>!owned.has(n));
- cards.forEach((c,i)=>{c._img.src=`img/${ORDER[i]}.webp`;c._img.decode&&c._img.decode().catch(()=>{});c._img.alt=ORDER[i].replace('INF_','In form ').replace('_',' ');c.classList.toggle('inf',ORDER[i].startsWith('INF_'))});
+ cards.forEach((c,i)=>{c._img.src=`img/${ORDER[i]}.webp`;c._img.decode&&c._img.decode().catch(()=>{});c._img.alt=nice(ORDER[i]);c.classList.toggle('inf',SPECIALS.includes(ORDER[i]))});
 }
+let KIND=null, tilt={x:0,y:0}, tiltT={x:0,y:0}, hold=null, gTilt=0;
 let gates=[], clock=0, last=performance.now(), waiting=null, sliceDrag=null, sliceDrag0=0;
 let spin=0, spinTarget=0, autoT=0, carDrag=null;
 function setGates(){gates=[{t:T_ZOOM[0],k:'tap'},{t:T_CUT0,k:'swipe'}];
@@ -137,16 +144,16 @@ function render(t,rt){
      x=Math.sin(rt*70)*charge*charge*10; sc*=1+0.04*charge+0.05*pulse(t,T_REV,0.7,.15);
      y-=Math.sin(fl*Math.PI)*60;
      op*=1-eio(p(t,T_G-0.3,T_G+0.2));
-     const h=0.2*p(t,T_REV,T_REV+0.4); c._holo.style.opacity=h; c._holo.style.backgroundPosition=`${50+50*Math.sin(rt*2.6)}% ${50+50*Math.cos(rt*1.9)}%`;
+     const h=(KIND==='legend'?0.07:0.2)*p(t,T_REV,T_REV+0.4); c._holo.style.opacity=h; c._holo.style.backgroundPosition=gTilt>0.02?`${50+tilt.y*3}% ${50-tilt.x*3}%`:`${50+50*Math.sin(rt*2.6)}% ${50+50*Math.cos(rt*1.9)}%`;
      c._foil.style.opacity=0.16*p(t,T_REV,T_REV+0.4);}
    const settled=f*(isR?p(t,T_REV,T_REV+0.6):1)*(1-p(t,s+D-0.35,s+D-0.3)*(isR?0:1));
-   ryd+=Math.sin(rt*1.1)*5*settled; rxd=Math.cos(rt*0.9)*3*settled;
+   ryd+=Math.sin(rt*1.1)*5*settled*(1-gTilt)+tilt.y*settled; rxd=Math.cos(rt*0.9)*3*settled*(1-gTilt)+tilt.x*settled;
    c.style.opacity=op;
    c.style.transform=`translate3d(${x}px,${y}px,0) rotate(${rz}deg) rotateY(${ryd}deg) rotateX(${rxd}deg) scale(${sc})`;
    c.style.zIndex=50-i;
    c._dims.forEach(d=>d.style.opacity=dimv);
    const ns=isR?T_REV+0.35:s+0.25, na=NEW[i]?p(t,ns,ns+0.3):0; c._new.style.opacity=na>0?1:0; c._new.style.transform=`translateZ(2px) scale(${back(na)})`;
-   const gs=isR?T_REV+0.4:s+0.3, gp=p(t,gs,gs+0.6); c._glint.style.opacity=gp>0&&gp<1?1:0; c._glint.style.transform=`translateX(${-120+gp*420}%) rotate(18deg)`;
+   const gs=isR?T_REV+0.4:s+0.3, gp=p(t,gs,gs+0.6); if(gTilt>0.02&&settled>0.5){c._glint.style.opacity=gTilt;c._glint.style.transform=`translateX(${110+tilt.y*7}%) rotate(18deg)`;} else {c._glint.style.opacity=gp>0&&gp<1?1:0; c._glint.style.transform=`translateX(${-120+gp*420}%) rotate(18deg)`;}
    if(t>=s&&t<s+(isR?RD:D)){gemN=GEMS[i];gemGold=isR;gemT=isR?T_REV+0.45:s+0.35;}
  });
  gems.forEach((g,k)=>{const a=k<gemN?p(t,gemT+k*0.09,gemT+k*0.09+0.28):0; g.style.transform=`rotate(45deg) scale(${back(a)})`; g.className='gem'+(gemGold?' gold':'');});
@@ -171,36 +178,45 @@ function render(t,rt){
    if(t>=T_G||!INF)o=0;
    s.el.style.opacity=o; s.el.style.transform=`translate(${s.x}px,${s.y}px) scale(${s.z*(0.6+0.4*o)}) rotate(${rt*60}deg)`;});
  // summary
- const so=p(t,T_G,T_G+0.45); $('sum').style.opacity=so;
- grid.forEach((im,i)=>{const row=Math.floor(i/5),k=i%5,a=p(t,T_G+0.1+i*0.045,T_G+0.6+i*0.045),e=back(a);
-   im.style.transform=`translate(${(k-2)*205}px,${[-330,-35,260][row]+(1-e)*120}px) scale(${0.5+0.5*e})`;});
+ const so=p(t,T_G,T_G+0.45); $('sum').style.opacity=so*(1-0.94*eo(cl(vw.open)));
+ grid.forEach((im,i)=>{const row=Math.floor(i/5),k=i<ALL.length?i%5:2,a=p(t,T_G+0.1+i*0.045,T_G+0.6+i*0.045),e=back(a);
+   im._x=(k-2)*190; im._y=[-385,-130,125,380][row]; im._s=0.86;
+   im.style.transform=`translate(${im._x}px,${im._y+(1-e)*120}px) scale(${im._s*(0.5+0.5*e)})`;});
  $('flash').style.opacity=flash;
  HEAVY.forEach(e=>{const on=+e.style.opacity>0.002; if(e._on!==on){e._on=on; e.style.visibility=on?'visible':'hidden'; e.style.willChange=on?'transform,opacity':'auto';}});
  $('skip').style.display=t>T_C0&&t<T_G?'block':'none';
 }
 function finish(){ORDER.forEach(n=>owned.add(n));save();
  grid.forEach((d,i)=>{const n=ALL[i], ik=INFORMS[n], top=d.querySelector('.top'), und=d.querySelector('.under');
+   if(LEGENDS[n]){setGC(top,LEGENDS[n],false,true);return;}
    if(ik&&owned.has(ik)){setGC(top,ik,false,false);setGC(und,n,true,false);}
    else{setGC(top,n,false,false);setGC(und,ik,true,true);}});
- $('sumCount').textContent=`COLLECTED ${[...owned].filter(k=>ALL.includes(k)||Object.values(INFORMS).includes(k)).length} / ${TOTAL}`;$('sum').classList.add('on');}
+ $('sumCount').textContent=`COLLECTED ${[...owned].filter(k=>ALL.includes(k)||SPECIALS.includes(k)).length} / ${TOTAL}`;$('sum').classList.add('on');}
 function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;const rt=now/1000;
  if(!waiting){const g=gates[0]; if(g&&clock+dt>=g.t){clock=g.t;waiting=g; if(g.k==='end')finish();} else clock+=dt;}
  const atCar=clock<=T_ZOOM[0]&&(!waiting||waiting.t===T_ZOOM[0]);
  if(atCar&&!carDrag){autoT+=dt; if(autoT>CFG.t.carouselAutoTurn){autoT=0;spinTarget+=1;}}
  if(!atCar)spinTarget=Math.round(spinTarget);
  spin+=(spinTarget-spin)*Math.min(1,dt*(carDrag?18:5));
+ const k=Math.min(1,dt*(hold&&hold.moved?22:7)); tilt.x+=(tiltT.x-tilt.x)*k; tilt.y+=(tiltT.y-tilt.y)*k;
+ gTilt+=((hold&&hold.moved?1:0)-gTilt)*Math.min(1,dt*8); renderViewer(dt,rt);
  render(clock,rt);requestAnimationFrame(frame);}
 // ---------- input
 const stagePt=e=>({x:(e.clientX-window.OX)/window.SC,y:(e.clientY-window.OY)/window.SC});
 $('stage').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return; const pt=stagePt(e);
  if(waiting&&waiting.t===T_ZOOM[0]){carDrag={x0:pt.x,t0:spinTarget,moved:false};return;}
  if(waiting&&waiting.k==='swipe'){sliceDrag=0;sliceDrag0=pt.x;return;}
- if(waiting&&waiting.k==='tap')release();});
+ if(waiting&&waiting.k==='tap'){hold={x0:pt.x,y0:pt.y,t0:performance.now(),moved:false};return;}});
 addEventListener('pointermove',e=>{const pt=stagePt(e);
+ if(vw.drag){vDragMove(pt);return;}
+ if(hold){const dx=pt.x-hold.x0,dy=pt.y-hold.y0; if(Math.hypot(dx,dy)>14)hold.moved=true;
+   if(hold.moved){tiltT.y=cl(dx*0.16,-28,28);tiltT.x=cl(-dy*0.12,-22,22);} return;}
  if(carDrag){const dx=pt.x-carDrag.x0; if(Math.abs(dx)>14)carDrag.moved=true; if(carDrag.moved)spinTarget=carDrag.t0-dx/350; return;}
  if(sliceDrag==null)return; sliceDrag=cl(Math.abs(pt.x-sliceDrag0)/620);
  if(sliceDrag>=0.75){sliceDrag=null;clock=T_CUT0+0.3;release();}});
 addEventListener('pointerup',e=>{
+ if(vw.drag){vDragEnd(stagePt(e));return;}
+ if(hold){const h=hold;hold=null;tiltT={x:0,y:0}; if(!h.moved&&waiting&&waiting.k==='tap')release(); return;}
  if(carDrag){const d=carDrag;carDrag=null;autoT=0;
    if(d.moved){spinTarget=Math.round(spinTarget);return;}
    const pt=stagePt(e), dx=pt.x-540;
@@ -208,10 +224,42 @@ addEventListener('pointerup',e=>{
    else if(Math.abs(dx)>=190)spinTarget=Math.round(spinTarget)+Math.sign(dx);
    return;}
  if(sliceDrag!=null)sliceDrag=null;});
-addEventListener('pointercancel',()=>{carDrag=null;sliceDrag=null;spinTarget=Math.round(spinTarget)});
+addEventListener('pointercancel',()=>{hold=null;tiltT={x:0,y:0};vw.drag=null;carDrag=null;sliceDrag=null;spinTarget=Math.round(spinTarget)});
 addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){if(waiting&&waiting.k==='swipe'){clock=T_CUT0+0.3}if(waiting&&waiting.t===T_ZOOM[0]){spinTarget=Math.round(spin);spin=spinTarget}release()}
  if(waiting&&waiting.t===T_ZOOM[0]&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){spinTarget=Math.round(spinTarget)+(e.key==='ArrowRight'?1:-1);autoT=0}});
 $('again').addEventListener('click',()=>start());
 $('reset').addEventListener('click',()=>{owned=new Set();save();finish()});
 $('skip').addEventListener('click',()=>{gates=gates.filter(g=>g.k==='end');waiting=null;clock=T_G-0.3});
 start();requestAnimationFrame(t=>{last=t;frame(t)});
+
+// ---------- collection viewer: tap a rider to zoom into their card(s); drag to tilt, flick to swap
+const vw={open:0,target:0,list:[],idx:0,from:null,drag:null,tilt:{x:0,y:0},tiltT:{x:0,y:0},swap:0};
+function openViewer(n){if(!$('sum').classList.contains('on'))return;
+ const list=[LEGENDS[n],INFORMS[n],n].filter(k=>k&&owned.has(k)); if(!list.length)return;
+ vw.list=list; vw.idx=0; vw.target=1; vw.from=grid[SLOTS.indexOf(n)]; setVCard();
+ $('vdots').innerHTML=list.length>1?list.map(()=>'<i></i>').join(''):''; $('viewer').classList.add('on');}
+function closeViewer(){vw.target=0; $('viewer').classList.remove('on');}
+function setVCard(){const k=vw.list[vw.idx]; $('vimg').src=`img/${k}.webp`; $('vimg').alt=nice(k); $('vcard').classList.toggle('inf',SPECIALS.includes(k)); $('vcard').classList.toggle('leg',k.startsWith('LEG_'));
+ [...$('vdots').children].forEach((d,i)=>d.className=i===vw.idx?'on':'');}
+function vDragMove(pt){const d=vw.drag, dx=pt.x-d.x0, dy=pt.y-d.y0; if(Math.hypot(dx,dy)>14)d.moved=true;
+ if(d.moved){vw.tiltT.y=cl(dx*0.16,-30,30); vw.tiltT.x=cl(-dy*0.12,-24,24);}}
+function vDragEnd(pt){const d=vw.drag; vw.drag=null; vw.tiltT={x:0,y:0}; const dx=pt.x-d.x0, fast=performance.now()-d.t0<350;
+ if(d.moved&&fast&&Math.abs(dx)>110&&vw.list.length>1){vw.idx=(vw.idx+(dx<0?1:-1)+vw.list.length)%vw.list.length; vw.swap=1; setVCard();}
+ else if(!d.moved&&!d.onCard)closeViewer();}
+$('viewer').addEventListener('pointerdown',e=>{e.stopPropagation(); const pt=stagePt(e);
+ vw.drag={x0:pt.x,y0:pt.y,t0:performance.now(),moved:false,onCard:!!e.target.closest('#vcard')};});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeViewer();});
+function renderViewer(dt,rt){
+ vw.open+=(vw.target-vw.open)*Math.min(1,dt*9); vw.swap=Math.max(0,vw.swap-dt*3.2);
+ const k=Math.min(1,dt*(vw.drag&&vw.drag.moved?22:7)); vw.tilt.x+=(vw.tiltT.x-vw.tilt.x)*k; vw.tilt.y+=(vw.tiltT.y-vw.tilt.y)*k;
+ const v=$('viewer'); if(vw.open<0.002&&!vw.target){if(v.style.visibility!=='hidden'){v.style.visibility='hidden';$('vbg').style.visibility='hidden';}return;} v.style.visibility='visible';
+ const o=eo(cl(vw.open)), f=vw.from||{_x:0,_y:0,_s:0.86}, s0=f._s*190/760;
+ const x=lerp(f._x,0,o), y=lerp(f._y+69,0,o), sc=lerp(s0,1,o)*(1-0.06*Math.sin(vw.swap*Math.PI));
+ $('vbg').style.opacity=0.92*o; $('vbg').style.visibility=o>0.002?'visible':'hidden';
+ const idle=1-Math.min(1,Math.hypot(vw.tilt.x,vw.tilt.y)/4);
+ $('vcard').style.transform=`translate3d(${x}px,${y}px,0) rotateY(${vw.tilt.y+Math.sin(rt*1.1)*4*idle+vw.swap*180}deg) rotateX(${vw.tilt.x+Math.cos(rt*0.9)*3*idle}deg) scale(${sc})`;
+ const g=Math.min(1,Math.hypot(vw.tilt.x,vw.tilt.y)/14);
+ $('vglint').style.opacity=0.25+0.75*g; $('vglint').style.transform=`translateX(${110+vw.tilt.y*7}%) rotate(18deg)`;
+ $('vholo').style.backgroundPosition=`${50+vw.tilt.y*3+20*Math.sin(rt*0.8)}% ${50-vw.tilt.x*3}%`;
+ $('vhint').style.opacity=o*0.85;
+}

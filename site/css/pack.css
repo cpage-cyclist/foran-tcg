@@ -65,3 +65,23 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f1e3e6;touch-action:n
 #again:focus-visible{outline:5px solid #e8344e;outline-offset:6px}
 #reset{position:absolute;left:50%;top:1690px;transform:translateX(-50%);font:700 24px Montserrat,sans-serif;letter-spacing:3px;color:#8c1a2b;background:none;border:0;cursor:pointer;opacity:.7}
 #skip{position:absolute;right:40px;top:60px;font:800 26px Montserrat,sans-serif;letter-spacing:3px;color:#8c1a2b;background:rgba(255,255,255,.65);border:0;border-radius:40px;padding:16px 28px;cursor:pointer;z-index:5}
+
+/* legend reveal: monochrome room, white-gold light */
+#wrap.legend #bgR{background:radial-gradient(110% 75% at 50% 46%,#5a5650 0%,#26241f 45%,#0d0c0a 85%)}
+#wrap.legend #rareTxt{color:#fff3cf;text-shadow:0 0 26px rgba(255,236,190,.9)}
+#wrap.legend #rays2{filter:saturate(.25) brightness(1.2)}
+#wrap.legend #rareGlow{filter:saturate(.3)}
+/* collection: legend slot */
+#grid .slot.leg .gc.unk{background:#121212;border:4px solid #c9a24a;color:rgba(243,220,154,.55);box-shadow:0 0 18px rgba(255,220,140,.35)}
+#grid .slot{cursor:pointer}
+/* card viewer */
+#viewer{position:absolute;inset:0;visibility:hidden;perspective:2200px;z-index:4;touch-action:none}
+#vcard{position:absolute;left:50%;top:50%;width:760px;height:1062px;margin:-600px 0 0 -380px;transform-style:preserve-3d;will-change:transform}
+#vcard .f{position:absolute;inset:0;border-radius:44px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.45)}
+#vcard img{width:100%;height:100%;display:block}
+#vcard .holo{opacity:.12} #vcard.inf .holo{mix-blend-mode:screen;opacity:.12}
+#vdots{position:absolute;left:0;right:0;top:1500px;display:flex;justify-content:center;gap:18px}
+#vdots i{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.35)} #vdots i.on{background:#fff}
+#vhint{position:absolute;left:0;right:0;top:1580px;text-align:center;font-weight:800;letter-spacing:6px;font-size:24px;color:#fff;opacity:0;pointer-events:none}
+#vbg{position:absolute;inset:0;background:#1c040c;opacity:0;visibility:hidden}
+#vcard.leg .holo{opacity:.05}

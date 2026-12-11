@@ -2,6 +2,7 @@
 const CFG = {
   packSize: 5,
   informRate: 0.2,            // chance a pack has an inform in the last slot (0.2 = 1 in 5)
+  legendRate: 0.05,           // chance of a legend instead (0.05 = 1 in 20); checked before informs
   t: {
     zoom: [1.0, 1.75],        // carousel intro ends / chosen pack finishes zooming in
     cutGate: 2.0,             // when the "swipe across the top" prompt appears
