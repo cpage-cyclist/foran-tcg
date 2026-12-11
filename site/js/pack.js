@@ -53,7 +53,7 @@ function newPack(){
  NEW=ORDER.map(n=>!owned.has(n));
  cards.forEach((c,i)=>{c._img.src=`img/${ORDER[i]}.webp`;c._img.decode&&c._img.decode().catch(()=>{});c._img.alt=nice(ORDER[i]);c.classList.toggle('inf',SPECIALS.includes(ORDER[i]))});
 }
-let KIND=null, tilt={x:0,y:0}, tiltT={x:0,y:0}, hold=null, gTilt=0;
+let leave=0, KIND=null, tilt={x:0,y:0}, tiltT={x:0,y:0}, hold=null, gTilt=0;
 let gates=[], clock=0, last=performance.now(), waiting=null, sliceDrag=null, sliceDrag0=0;
 let spin=0, spinTarget=0, autoT=0, carDrag=null;
 function setGates(){gates=[{t:T_ZOOM[0],k:'tap'},{t:T_CUT0,k:'swipe'}];
@@ -146,7 +146,9 @@ function render(t,rt){
      op*=1-eio(p(t,T_G-0.3,T_G+0.2));
      const h=(KIND==='legend'?0.07:0.2)*p(t,T_REV,T_REV+0.4); c._holo.style.opacity=h; c._holo.style.backgroundPosition=gTilt>0.02?`${50+tilt.y*3}% ${50-tilt.x*3}%`:`${50+50*Math.sin(rt*2.6)}% ${50+50*Math.cos(rt*1.9)}%`;
      c._foil.style.opacity=0.16*p(t,T_REV,T_REV+0.4);}
-   const settled=f*(isR?p(t,T_REV,T_REV+0.6):1)*(1-p(t,s+D-0.35,s+D-0.3)*(isR?0:1));
+   const settled=f*(isR?p(t,T_REV,T_REV+0.6):1)*(1-p(t,s+D-0.29,s+D-0.2)*(isR?0:1));
+   const hb=c.classList.contains('inf')?(ORDER[i].startsWith('LEG_')?0.16:0.24):0.42;
+   c._holo.style.opacity=hb*settled; c._holo.style.backgroundPosition=`${50+tilt.y*2.4+16*Math.sin(rt*0.7+i)}% ${50-tilt.x*2.4+8*Math.cos(rt*0.5)}%`;
    ryd+=Math.sin(rt*1.1)*5*settled*(1-gTilt)+tilt.y*settled; rxd=Math.cos(rt*0.9)*3*settled*(1-gTilt)+tilt.x*settled;
    c.style.opacity=op;
    c.style.transform=`translate3d(${x}px,${y}px,0) rotate(${rz}deg) rotateY(${ryd}deg) rotateX(${rxd}deg) scale(${sc})`;
@@ -178,10 +180,10 @@ function render(t,rt){
    if(t>=T_G||!INF)o=0;
    s.el.style.opacity=o; s.el.style.transform=`translate(${s.x}px,${s.y}px) scale(${s.z*(0.6+0.4*o)}) rotate(${rt*60}deg)`;});
  // summary
- const so=p(t,T_G,T_G+0.45); $('sum').style.opacity=so*(1-0.94*eo(cl(vw.open)));
+ const so=p(t,T_G,T_G+0.45)*(leave>0?eio(leave):1); $('sum').style.opacity=so*(1-0.94*eo(cl(vw.open)));
  grid.forEach((im,i)=>{const row=Math.floor(i/5),k=i<ALL.length?i%5:2,a=p(t,T_G+0.1+i*0.045,T_G+0.6+i*0.045),e=back(a);
    im._x=(k-2)*190; im._y=[-385,-130,125,380][row]; im._s=0.86;
-   im.style.transform=`translate(${im._x}px,${im._y+(1-e)*120}px) scale(${im._s*(0.5+0.5*e)})`;});
+   const lv=leave>0?1-eio(leave):0; im.style.transform=`translate(${im._x}px,${im._y+(1-e)*120-lv*60}px) scale(${im._s*(0.5+0.5*e)*(1-0.15*lv)})`;});
  $('flash').style.opacity=flash;
  HEAVY.forEach(e=>{const on=+e.style.opacity>0.002; if(e._on!==on){e._on=on; e.style.visibility=on?'visible':'hidden'; e.style.willChange=on?'transform,opacity':'auto';}});
  $('skip').style.display=t>T_C0&&t<T_G?'block':'none';
@@ -200,13 +202,15 @@ function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;const rt=no
  spin+=(spinTarget-spin)*Math.min(1,dt*(carDrag?18:5));
  const k=Math.min(1,dt*(hold&&hold.moved?22:7)); tilt.x+=(tiltT.x-tilt.x)*k; tilt.y+=(tiltT.y-tilt.y)*k;
  gTilt+=((hold&&hold.moved?1:0)-gTilt)*Math.min(1,dt*8); renderViewer(dt,rt);
+ if(leave>0){leave-=dt/0.42; if(leave<=0){leave=0;start();}}
  render(clock,rt);requestAnimationFrame(frame);}
 // ---------- input
 const stagePt=e=>({x:(e.clientX-window.OX)/window.SC,y:(e.clientY-window.OY)/window.SC});
 $('stage').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return; const pt=stagePt(e);
  if(waiting&&waiting.t===T_ZOOM[0]){carDrag={x0:pt.x,t0:spinTarget,moved:false};return;}
  if(waiting&&waiting.k==='swipe'){sliceDrag=0;sliceDrag0=pt.x;return;}
- if(waiting&&waiting.k==='tap'){hold={x0:pt.x,y0:pt.y,t0:performance.now(),moved:false};return;}});
+ if(clock>T_C0-0.3&&clock<T_G){hold={x0:pt.x,y0:pt.y,t0:performance.now(),moved:false};return;}
+ if(waiting&&waiting.k==='tap')release();});
 addEventListener('pointermove',e=>{const pt=stagePt(e);
  if(vw.drag){vDragMove(pt);return;}
  if(hold){const dx=pt.x-hold.x0,dy=pt.y-hold.y0; if(Math.hypot(dx,dy)>14)hold.moved=true;
@@ -227,7 +231,7 @@ addEventListener('pointerup',e=>{
 addEventListener('pointercancel',()=>{hold=null;tiltT={x:0,y:0};vw.drag=null;carDrag=null;sliceDrag=null;spinTarget=Math.round(spinTarget)});
 addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){if(waiting&&waiting.k==='swipe'){clock=T_CUT0+0.3}if(waiting&&waiting.t===T_ZOOM[0]){spinTarget=Math.round(spin);spin=spinTarget}release()}
  if(waiting&&waiting.t===T_ZOOM[0]&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){spinTarget=Math.round(spinTarget)+(e.key==='ArrowRight'?1:-1);autoT=0}});
-$('again').addEventListener('click',()=>start());
+$('again').addEventListener('click',()=>{if(!leave){leave=1;closeViewer();$('sum').classList.remove('on');}});
 $('reset').addEventListener('click',()=>{owned=new Set();save();finish()});
 $('skip').addEventListener('click',()=>{gates=gates.filter(g=>g.k==='end');waiting=null;clock=T_G-0.3});
 start();requestAnimationFrame(t=>{last=t;frame(t)});
