@@ -48,7 +48,7 @@ def check(c):
     errs, t = [], c.get('type')
     if t not in PREFIX: return [f"type must be one of {', '.join(PREFIX)}"]
     if not c['key'].startswith(PREFIX[t]): errs.append(f"file name should start with {PREFIX[t]}")
-    need = {'item': ['name', 'sponsor', 'art', 'effect', 'flavour']}.get(t, ['rider', 'name', 'role', 'stats', 'bio'])
+    need = {'item': ['name', 'sponsor', 'art', 'effect', 'flavour'], 'legend': ['rider', 'name', 'role', 'stats']}.get(t, ['rider', 'name', 'role', 'stats', 'bio'])
     errs += [f"missing '{k}'" for k in need if not c.get(k)]
     if t != 'item':
         s = c.get('stats', {})
@@ -59,7 +59,7 @@ def check(c):
             if not c.get('boosts'): errs.append("missing 'boosts'")
             if not c.get('race') or not c.get('date'): errs.append("missing 'race' or 'date'")
             if c.get('rider') not in BASE: errs.append(f"rider {c.get('rider')} has no base card")
-        if t == 'shiny' and c.get('rider') not in BASE: errs.append(f"rider {c.get('rider')} has no base card")
+        if t == 'shiny' and c.get('rider') not in BASE and not (c.get('name') and c.get('role')): errs.append('a former rider\'s shiny needs name, role and stats in its file')
         ph = os.path.join(c['dir'], c['key'] + '.png')
         if not os.path.exists(ph): errs.append(f"photo missing: {os.path.relpath(ph, REPO)}")
         else:
@@ -125,7 +125,7 @@ def rider_panel(c, left_title, left_html, facts=None):
 <div style="display:grid;grid-template-columns:repeat({len(facts)},minmax(0,1fr));gap:8px;font-size:17px;font-weight:700">{''.join(f'<div>{lab(a)}{b}</div>' for a, b in facts)}</div>
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;font-size:13.5px;line-height:1.38;flex:1;min-height:0">
 <div><div style="{MS};font-weight:800;font-size:11px;letter-spacing:2px;margin-bottom:5px;opacity:.8">{left_title}</div>{left_html}</div>
-<div style="display:flex;flex-direction:column"><div style="{MS};font-weight:800;font-size:11px;letter-spacing:2px;margin-bottom:5px;opacity:.8">BIO</div><div>{c['bio']}</div>{fav}</div></div></div>'''
+<div style="display:flex;flex-direction:column"><div style="{MS};font-weight:800;font-size:11px;letter-spacing:2px;margin-bottom:5px;opacity:.8">BIO</div><div>{c.get('bio', '')}</div>{fav}</div></div></div>'''
 
 def column(c, label, tag_css, stats_bg, num, up):
     kg = c.get('weight'); b = c.get('boosts', {})

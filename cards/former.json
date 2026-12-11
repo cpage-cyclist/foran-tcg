@@ -1,0 +1,103 @@
+{
+  "_note": "Former Foran riders, for legend and shiny cards. From ProCyclingStats (which only covers Foran from 2023), Dec 2026. Ages as of Dec 2026. 'role' is a suggestion from PCS specialty points where there are any. Mitch Pomfret appears only in an older cached copy of the 2025 page.",
+  "Robin_Mould": {
+    "name": "ROBIN MOULD",
+    "seasons": "2023–2026",
+    "age": 33,
+    "nationality": "Great Britain",
+    "role": "ROULEUR"
+  },
+  "George_Mitchell": {
+    "name": "GEORGE MITCHELL",
+    "seasons": "2023–2025",
+    "age": 29,
+    "nationality": "Great Britain"
+  },
+  "Stephen_Maxwell": {
+    "name": "STEPHEN MAXWELL",
+    "seasons": "2023–2025",
+    "nationality": "Great Britain"
+  },
+  "Ryan_Christensen": {
+    "name": "RYAN CHRISTENSEN",
+    "seasons": "2024–2026",
+    "age": 30,
+    "nationality": "New Zealand",
+    "height": "1.75m",
+    "weight": 63,
+    "hometown": "Hamilton, NZ",
+    "role": "SPRINTER",
+    "highlights": [
+      "2nd NZ National Road Race · 2023",
+      "2nd Gravel and Tar Classic · 2019",
+      "3rd Ronde van de Achterhoek · 2021"
+    ]
+  },
+  "James_Nicholson": {
+    "name": "JAMES NICHOLSON",
+    "seasons": "2024–2025",
+    "age": 34,
+    "nationality": "Great Britain"
+  },
+  "Joseph_Murray": {
+    "name": "JOSEPH MURRAY",
+    "seasons": "2024–2025",
+    "age": 28,
+    "nationality": "Great Britain"
+  },
+  "Charlie_Bailey": {
+    "name": "CHARLIE BAILEY",
+    "seasons": "2024–2025",
+    "age": 24,
+    "nationality": "Great Britain",
+    "height": "1.83m",
+    "weight": 72,
+    "role": "ROULEUR",
+    "highlights": [
+      "3rd GB U23 National TT · 2022",
+      "4th GB U23 National TT · 2023",
+      "16th Chrono des Nations U23 · 2022"
+    ]
+  },
+  "Andrew_Rigg": {
+    "name": "ANDREW RIGG",
+    "seasons": "2024–2025",
+    "age": 56,
+    "nationality": "Great Britain",
+    "highlights": [
+      "14th Rutland–Melton CiCLE Classic · 2005",
+      "22nd Havant International GP · 2004"
+    ]
+  },
+  "Ian_Middleton": {
+    "name": "IAN MIDDLETON",
+    "seasons": "2024–2025",
+    "nationality": "Great Britain"
+  },
+  "Thomas_Springbett": {
+    "name": "THOMAS SPRINGBETT",
+    "seasons": "2024–2025",
+    "age": 36,
+    "nationality": "Great Britain"
+  },
+  "Alex_Mayer": {
+    "name": "ALEX MAYER",
+    "seasons": "2025",
+    "age": 28,
+    "nationality": "Mauritius",
+    "height": "1.78m",
+    "weight": 65,
+    "hometown": "Curepipe",
+    "role": "ROULEUR",
+    "now": "BH Burgos (ProTeam)",
+    "highlights": [
+      "Podium, Rapha Lincoln Grand Prix · 2025",
+      "African Games Road Race champion · 2024",
+      "3× Mauritius Road Race champion"
+    ]
+  },
+  "Mitch_Pomfret": {
+    "name": "MITCH POMFRET",
+    "seasons": "2025"
+  }
+}
