@@ -59,12 +59,12 @@ function newPack(){
  NEW=ORDER.map(n=>!owned.has(n));
  cards.forEach((c,i)=>{c._img.src=`img/${ORDER[i]}.webp`;c._img.decode&&c._img.decode().catch(()=>{});c._img.alt=nice(ORDER[i]);c.classList.toggle('inf',SPECIALS.includes(ORDER[i]))});
 }
-let TINT='#ffffff', leave=0, KIND=null, tilt={x:0,y:0}, tiltT={x:0,y:0}, hold=null, gTilt=0;
+let finished=false, TINT='#ffffff', leave=0, KIND=null, tilt={x:0,y:0}, tiltT={x:0,y:0}, hold=null, gTilt=0;
 let gates=[], clock=0, last=performance.now(), waiting=null, sliceDrag=null, sliceDrag0=0;
 let spin=0, spinTarget=0, autoT=0, carDrag=null;
 function setGates(){gates=[{t:T_ZOOM[0],k:'tap'},{t:T_CUT0,k:'swipe'}];
  for(let i=0;i<NC;i++)gates.push({t:T_C0+i*D+D-0.3,k:'tap'}); gates.push({t:T_G-0.35,k:'tap'}); gates.push({t:T_G+1.6,k:'end'});}
-function start(){newPack();setGates();clock=0;waiting=null;spinTarget=Math.round(spin);autoT=0;$('sum').classList.remove('on');}
+function start(){finished=false;newPack();setGates();clock=0;waiting=null;spinTarget=Math.round(spin);autoT=0;$('sum').classList.remove('on');}
 function release(){if(!waiting)return; const g=waiting; gates=gates.filter(x=>x!==g); waiting=null;}
 // ---------- particles: pure functions of t, so scrubbing / skipping always looks right
 const FOIL=[['#8c1a2b','#5e0f1c'],['#b8304a','#7a1a2f'],['#f4ecea','#bfb0ad'],['#e2bd63','#9c7a2c'],['#ffffff','#d8d0ce']];
@@ -221,9 +221,12 @@ function finish(){ORDER.forEach(n=>owned.add(n));save();
    if(LEGENDS[n]){setGC(top,LEGENDS[n],false,true);return;}
    if(ik&&owned.has(ik)){setGC(top,ik,false,false);setGC(und,n,true,false);}
    else{setGC(top,n,false,false);setGC(und,ik,true,true);}});
+ let n=0; grid.forEach(d=>{const t=d.querySelector('.top'); t.classList.remove('fresh'); t.style.animationDelay='';
+   if(t.classList.contains('got')){void t.offsetWidth; t.style.animationDelay=(0.8+0.14*n++)+'s'; t.classList.add('fresh');}});
  $('sumCount').textContent=`COLLECTED ${[...owned].filter(k=>ALL.includes(k)||SPECIALS.includes(k)).length} / ${TOTAL}`;$('sum').classList.add('on');}
 function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;const rt=now/1000;
- if(!waiting){const g=gates[0]; if(g&&clock+dt>=g.t){clock=g.t;waiting=g; if(g.k==='end')finish();} else clock+=dt;}
+ if(!waiting){const g=gates[0]; if(g&&clock+dt>=g.t){clock=g.t;waiting=g;} else clock+=dt;}
+ if(!finished&&clock>=T_G-0.05){finished=true;finish();}
  const atCar=clock<=T_ZOOM[0]&&(!waiting||waiting.t===T_ZOOM[0]);
  if(atCar&&!carDrag){autoT+=dt; if(autoT>CFG.t.carouselAutoTurn){autoT=0;spinTarget+=1;}}
  if(!atCar)spinTarget=Math.round(spinTarget);

@@ -97,3 +97,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f1e3e6;touch-action:n
  -webkit-mask:radial-gradient(ellipse 50% 100% at 50% 100%,#000 10%,transparent 75%);mask:radial-gradient(ellipse 50% 100% at 50% 100%,#000 10%,transparent 75%)}
 #burst{background:radial-gradient(circle,#fff 0%,color-mix(in srgb,var(--tint) 80%,#fff) 12%,color-mix(in srgb,var(--tint) 35%,transparent) 32%,transparent 60%)!important}
 #dim{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(120% 80% at 50% 35%,#4a1022 0%,#2a0612 60%,#16030a 100%)}
+/* collection: this pack's cards flip into their slots */
+.gc.top.fresh{animation:flipIn .7s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes flipIn{0%{transform:perspective(600px) rotateY(-100deg) scale(.85);filter:brightness(1.8)}60%{filter:brightness(1.25)}100%{transform:none;filter:none}}
