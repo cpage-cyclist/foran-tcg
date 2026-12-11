@@ -9,3 +9,4 @@ __pycache__/
 tools/shots/
 cards/legend/legend.png
 cards/legend/legend.html
+cards/build/

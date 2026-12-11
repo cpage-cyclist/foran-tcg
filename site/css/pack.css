@@ -100,3 +100,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f1e3e6;touch-action:n
 /* collection: this pack's cards flip into their slots */
 .gc.top.fresh{animation:flipIn .7s cubic-bezier(.2,.9,.3,1.25) both}
 @keyframes flipIn{0%{transform:perspective(600px) rotateY(-100deg) scale(.85);filter:brightness(1.8)}60%{filter:brightness(1.25)}100%{transform:none;filter:none}}
+/* collection tabs: riders / kit bag */
+#tabs{position:absolute;left:0;right:0;top:290px;display:flex;justify-content:center;gap:16px}
+#tabs button{font:800 32px Montserrat,sans-serif;letter-spacing:3px;color:#8c1a2b;background:rgba(255,255,255,.6);border:0;border-radius:44px;padding:20px 40px;cursor:pointer}
+#tabs button.on{background:#8c1a2b;color:#fff}
+#kitNew{color:#e8344e} #tabs button.on #kitNew{color:#ffd0d8}
+#grid,#kgrid{transition:opacity .3s} #kgrid{opacity:0;pointer-events:none}
+#sum.kit #grid{opacity:0;pointer-events:none} #sum.kit #kgrid{opacity:1;pointer-events:auto}
+#kgrid .slot{position:absolute;left:50%;top:50%;width:190px;height:265px;margin:-132px 0 0 -95px;cursor:pointer}
+.card.item .holo{opacity:0!important}
+#vcard.item .holo{opacity:.06}

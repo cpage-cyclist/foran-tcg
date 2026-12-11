@@ -14,12 +14,6 @@ site/                     ← what Netlify publishes (netlify.toml: publish = "s
   _headers                caching (card images cached on phones for a week)
   img/                    card fronts (Firstname_Lastname.webp), informs (INF_*.webp),
                           Back.webp, pack.webp, foran.webp
-cards/legend/             make_legend.py renders the Robin Mould legend card
-cards/inform/             how the inform cards are made
-  make_informs.py         renders INF_*.webp in the Race Winner layout (needs Playwright + Pillow)
-  make_black_map.py       turns map_red.jpg into map_black.jpg (black with faint red roads)
-  dany.png, dom.png, …    rider cut-out photos
-```
 
 The 15 base cards are designed on the Claude design canvas "Foran CT Rider Card 2027" and exported into `site/img/`.
 
@@ -27,7 +21,8 @@ The 15 base cards are designed on the Claude design canvas "Foran CT Rider Card 
 
 - Packs hold 5 cards. 1 in 5 packs has an inform in the 5th slot (`INF_RATE` in `index.html`), with the dark reveal.
 - 1 in 20 packs has a legend instead (`legendRate`), with a black-and-white reveal.
-- Collection is 15 base + 3 inform + 1 legend = 19. Unfound cards show as "?"; informs sit behind their rider's slot.
+- Collection is 15 base + 3 inform + 1 legend = 19, plus a Kit bag tab of 9 sponsor items.
+- 1 in 3 packs swaps one of the first four cards for a kit-bag item (`itemRate`). Unfound cards show as "?"; informs sit behind their rider's slot.
 - Each phone keeps its own collection in the browser (localStorage key `foran27`).
 
 ## Interactions
@@ -35,13 +30,22 @@ The 15 base cards are designed on the Claude design canvas "Foran CT Rider Card 
 - Hold and drag on a card to tilt it in 3D; a quick tap moves to the next card.
 - In the collection, tap a found card to zoom in. Drag to tilt; flick left/right to swap between a rider's base and inform card; tap outside to close.
 
-## Add an inform
+## Card factory
 
-1. Put the rider's cut-out PNG in `cards/inform/`.
-2. Add an entry to the `R` list in `make_informs.py` (photo, head position, stats, boosts, race and date).
-3. Run `python3 cards/inform/make_informs.py`. It writes `site/img/INF_<Name>.webp`.
-4. In `site/js/cards.js`, add the rider to `informs`.
-5. Push. Netlify redeploys.
+Every card except the 15 base cards is built from data by `tools/make_cards.py`:
+
+```
+cards/data/informs/INF_<Rider>.json + .png     inform (Race Winner layout, black map, red rim)
+cards/data/upgrades/UPG_<Rider>.json + .png    mid-season upgrade (silver rim, UPGRADE tag)
+cards/data/legends/LEG_<Rider>.json + .png     legend (black and white, white-gold rim)
+cards/data/items/ITM_<Name>.json               sponsor kit-bag item (illustration, effect, sponsor logo)
+cards/assets/                                  maps, logos and wordmark the templates use
+```
+
+1. Add or edit a `.json` file (copy an existing one), plus a transparent cut-out `.png` for rider cards.
+2. Run `python3 tools/make_cards.py` (or `--check` to validate only). It checks the 280-point budget and required fields, renders the cards to `site/img/`, regenerates `site/js/cards.js` and writes a contact sheet to `tools/shots/cards_sheet.jpg`.
+3. `--print` also writes large PNGs to `cards/build/` for the printer.
+4. Open a pull request; merging it puts the cards in the packs.
 
 ## Tools
 

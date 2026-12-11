@@ -1,0 +1,39 @@
+{
+  "type": "legend",
+  "rider": "Robin_Mould",
+  "name": "ROBIN MOULD",
+  "role": "ROULEUR",
+  "stats": {
+    "sprint": 58,
+    "oneday": 96,
+    "climbing": 77,
+    "gc": 77,
+    "threshold": 448,
+    "peak": 1638
+  },
+  "statsNote": "Average of the squad rouleurs (Giles, Snodden, Doig) + 10%",
+  "facts": [
+    [
+      "WITH FORAN",
+      "From day one"
+    ],
+    [
+      "ROLE",
+      "Road captain"
+    ],
+    [
+      "NOW",
+      "Netherlands"
+    ]
+  ],
+  "headline": "The evergreen road captain",
+  "subline": "With the team from the very start.",
+  "bio": "Kept the bunch in line and the team on the front for years, until we lost him to the Netherlands. Sorely missed.",
+  "photo": {
+    "head": [
+      165,
+      60
+    ],
+    "scale": 1.0
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "type": "inform",
+  "rider": "Danylo_Riwnyj",
+  "name": "DANYLO RIWNYJ",
+  "role": "PUNCHEUR",
+  "age": 28,
+  "height": "1.80m",
+  "weight": 72,
+  "hometown": "London",
+  "stats": {
+    "sprint": 55,
+    "oneday": 80,
+    "climbing": 70,
+    "gc": 75,
+    "threshold": 385,
+    "peak": 1430
+  },
+  "boosts": {
+    "sprint": 2,
+    "oneday": 6,
+    "climbing": 5,
+    "gc": 2,
+    "threshold": 10,
+    "peak": 40
+  },
+  "race": "Tour of the Reservoir",
+  "date": "7 June 2026",
+  "bio": "A bit of an all-rounder, but loves to attack as the terrain rises. Espresso lover.",
+  "fav": "Paris-Roubaix",
+  "photo": {
+    "head": [
+      480,
+      95
+    ],
+    "headWidth": 150
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "type": "inform",
+  "rider": "Ollie_Hucks",
+  "name": "OLLIE HUCKS",
+  "role": "PUNCHEUR",
+  "age": 28,
+  "height": "1.75m",
+  "weight": 64,
+  "hometown": "Macclesfield",
+  "stats": {
+    "sprint": 58,
+    "oneday": 77,
+    "climbing": 83,
+    "gc": 62,
+    "threshold": 330,
+    "peak": 1150
+  },
+  "boosts": {
+    "sprint": 2,
+    "oneday": 3,
+    "climbing": 4,
+    "gc": 6,
+    "threshold": 10,
+    "peak": 30
+  },
+  "race": "Ronde van Wymeswold",
+  "date": "20–21 June 2026",
+  "bio": "Often seen out the saddle in the drops on anything over 8%. Would happily put you in a hedge if I see you litter. Long live the rim brake.",
+  "fav": "Rás Mumhan",
+  "photo": {
+    "head": [
+      215,
+      48
+    ],
+    "headWidth": 78
+  }
+}
