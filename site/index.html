@@ -141,7 +141,7 @@ function newPack(){
  const pool=[...ALL].sort(()=>Math.random()-.5); ORDER=pool.slice(0,PACK);
  INF=Math.random()<INF_RATE; if(INF){const ks=Object.values(INFORMS);ORDER[NC]=ks[Math.floor(Math.random()*ks.length)];}
  RD=INF?3.7:D; T_G=T_R+RD;
- GEMS=ORDER.map((_,i)=>i===NC&&INF?4:(Math.random()<.3?2:1));
+ GEMS=ORDER.map((_,i)=>i===NC&&INF?4:1);
  NEW=ORDER.map(n=>!owned.has(n));
  cards.forEach((c,i)=>{c._img.src=`img/${ORDER[i]}.webp`;c._img.alt=ORDER[i].replace('INF_','In form ').replace('_',' ');c.classList.toggle('inf',ORDER[i].startsWith('INF_'))});
 }
