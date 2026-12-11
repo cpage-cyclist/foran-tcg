@@ -1,7 +1,10 @@
 // Pack opening: timeline, rendering and input. Settings live in config.js, the card list in cards.js.
-const ALL=CARDS.base, INFORMS=CARDS.informs, LEGENDS=CARDS.legends||{}, PACK=CFG.packSize, INF_RATE=CFG.informRate, LEG_RATE=CFG.legendRate||0;
-const SPECIALS=[...Object.values(INFORMS),...Object.values(LEGENDS)], TOTAL=ALL.length+SPECIALS.length;
-const nice=k=>k.replace('INF_','In form ').replace('LEG_','Legend ').replace(/_/g,' ');
+const ALL=CARDS.base, LEGENDS=CARDS.legends||{}, UPGRADES=CARDS.upgrades||{}, ITEMS=CARDS.items||[], PACK=CFG.packSize, INF_RATE=CFG.informRate, LEG_RATE=CFG.legendRate||0, ITEM_RATE=CFG.itemRate||0;
+const SHINIES=CARDS.shinies||{}, SHINY_RATE=CFG.shinyRate||0;
+const INFORMS=Object.assign({},SHINIES,UPGRADES,CARDS.informs);   // rider -> the special card tucked behind their slot
+const RARE_POOL=[...Object.values(CARDS.informs),...Object.values(UPGRADES)];
+const SPECIALS=[...RARE_POOL,...Object.values(LEGENDS),...Object.values(SHINIES)], TOTAL=ALL.length+SPECIALS.length;
+const nice=k=>k.replace('SHN_','Shiny ').replace('ITM_','').replace('UPG_','Upgrade ').replace('INF_','In form ').replace('LEG_','Legend ').replace(/_/g,' ');
 const $=id=>document.getElementById(id);
 // Size the 1080x1920 stage with CSS zoom (not a scale transform) so iPhone Safari/Chrome draw
 // layers at their on-screen size. A scale transform made WebKit rasterise every layer at full
@@ -25,6 +28,14 @@ const SLOTS=[...ALL,...Object.keys(LEGENDS)];
 const grid=SLOTS.map(n=>{const d=document.createElement('div');d.className='slot'+(LEGENDS[n]?' leg':'');
  d.innerHTML=(INFORMS[n]?'<div class="gc under"></div>':'')+'<div class="gc top"></div>';$('grid').appendChild(d);
  d.addEventListener('click',()=>openViewer(n));return d});
+const kgrid=ITEMS.map((k,i)=>{const d=document.createElement('div');d.className='slot';d.innerHTML='<div class="gc top"></div>';
+ d._x=((i%3)-1)*215; d._y=[-330,-50,230][Math.floor(i/3)]; d._s=1; d.style.transform=`translate(${d._x}px,${d._y}px)`;
+ d.addEventListener('click',()=>openViewer(k)); $('kgrid').appendChild(d); return d});
+let tab='riders';
+function setTab(t){tab=t; $('sum').classList.toggle('kit',t==='kit'); [...document.querySelectorAll('#tabs button')].forEach(b=>b.classList.toggle('on',b.dataset.t===t)); if(t==='kit')$('kitNew').textContent=''; countText();}
+function countText(){const r=[...owned].filter(k=>ALL.includes(k)||SPECIALS.includes(k)).length, i=ITEMS.filter(k=>owned.has(k)).length;
+ $('sumCount').textContent=tab==='kit'?`KIT BAG ${i} / ${ITEMS.length}`:`COLLECTED ${r} / ${TOTAL}`;}
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.t)));
 function setGC(el,key,under,dark){if(!el)return; const has=owned.has(key);
  el.className='gc'+(under?' under':' top')+(has?(ORDER.includes(key)?' got':''):' unk'+(dark?' dk':''));
  el.style.backgroundImage=has?`url(img/${key}.webp)`:'none'; el.setAttribute('aria-label',has?nice(key):'Not found yet');}
@@ -50,14 +61,16 @@ let ORDER=[],GEMS=[],NEW=[];
 function newPack(){
  const pool=[...ALL].sort(()=>Math.random()-.5); ORDER=pool.slice(0,PACK);
  const r=Math.random(), pick=o=>{const ks=Object.values(o);return ks[Math.floor(Math.random()*ks.length)]};
- KIND=r<LEG_RATE&&Object.keys(LEGENDS).length?'legend':r<LEG_RATE+INF_RATE?'inform':null; INF=!!KIND;
- if(KIND)ORDER[NC]=pick(KIND==='legend'?LEGENDS:INFORMS);
- $('rareTxt').textContent=KIND==='legend'?'LEGEND':'IN FORM';
- TINT=KIND==='legend'?'#ffd98a':KIND==='inform'?'#ff6680':'#ffffff'; $('wrap').style.setProperty('--tint',TINT); $('wrap').classList.toggle('legend',KIND==='legend');
+ const hasS=Object.keys(SHINIES).length, hasL=Object.keys(LEGENDS).length;
+ KIND=hasS&&r<SHINY_RATE?'shiny':hasL&&r<SHINY_RATE+LEG_RATE?'legend':r<SHINY_RATE+LEG_RATE+INF_RATE?'inform':null; INF=!!KIND;
+ if(KIND)ORDER[NC]=KIND==='legend'?pick(LEGENDS):KIND==='shiny'?pick(SHINIES):RARE_POOL[Math.floor(Math.random()*RARE_POOL.length)];
+ if(ITEMS.length&&Math.random()<ITEM_RATE)ORDER[Math.floor(Math.random()*NC)]=ITEMS[Math.floor(Math.random()*ITEMS.length)];
+ $('rareTxt').textContent=KIND==='legend'?'LEGEND':KIND==='shiny'?'SHINY':ORDER[NC]&&ORDER[NC].startsWith('UPG_')?'UPGRADE':'IN FORM';
+ TINT=KIND==='legend'?'#ffd98a':KIND==='shiny'?'#9fe8ff':KIND==='inform'?'#ff6680':'#ffffff'; $('wrap').style.setProperty('--tint',TINT); $('wrap').classList.toggle('legend',KIND==='legend');
  RD=INF?CFG.t.informTotal:D; T_G=T_R+RD;
  GEMS=ORDER.map((_,i)=>i===NC&&INF?4:1);
  NEW=ORDER.map(n=>!owned.has(n));
- cards.forEach((c,i)=>{c._img.src=`img/${ORDER[i]}.webp`;c._img.decode&&c._img.decode().catch(()=>{});c._img.alt=nice(ORDER[i]);c.classList.toggle('inf',SPECIALS.includes(ORDER[i]))});
+ cards.forEach((c,i)=>{c._img.src=`img/${ORDER[i]}.webp`;c._img.decode&&c._img.decode().catch(()=>{});c._img.alt=nice(ORDER[i]);c.classList.toggle('inf',SPECIALS.includes(ORDER[i]));c.classList.toggle('item',ITEMS.includes(ORDER[i]))});
 }
 let finished=false, TINT='#ffffff', leave=0, KIND=null, tilt={x:0,y:0}, tiltT={x:0,y:0}, hold=null, gTilt=0;
 let gates=[], clock=0, last=performance.now(), waiting=null, sliceDrag=null, sliceDrag0=0;
@@ -223,7 +236,10 @@ function finish(){ORDER.forEach(n=>owned.add(n));save();
    else{setGC(top,n,false,false);setGC(und,ik,true,true);}});
  let n=0; grid.forEach(d=>{const t=d.querySelector('.top'); t.classList.remove('fresh'); t.style.animationDelay='';
    if(t.classList.contains('got')){void t.offsetWidth; t.style.animationDelay=(0.8+0.14*n++)+'s'; t.classList.add('fresh');}});
- $('sumCount').textContent=`COLLECTED ${[...owned].filter(k=>ALL.includes(k)||SPECIALS.includes(k)).length} / ${TOTAL}`;$('sum').classList.add('on');}
+ let m=0; kgrid.forEach((d,i)=>{const t=d.querySelector('.top'); setGC(t,ITEMS[i],false,false); t.classList.remove('fresh');
+   if(t.classList.contains('got')){void t.offsetWidth; t.style.animationDelay=(0.3+0.14*m++)+'s'; t.classList.add('fresh');}});
+ const newItems=ORDER.filter(k=>ITEMS.includes(k)).length; $('kitNew').textContent=newItems?` +${newItems}`:'';
+ setTab('riders'); $('sum').classList.add('on');}
 function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;const rt=now/1000;
  if(!waiting){const g=gates[0]; if(g&&clock+dt>=g.t){clock=g.t;waiting=g;} else clock+=dt;}
  if(!finished&&clock>=T_G-0.05){finished=true;finish();}
@@ -270,11 +286,11 @@ start();requestAnimationFrame(t=>{last=t;frame(t)});
 // ---------- collection viewer: tap a rider to zoom into their card(s); drag to tilt, flick to swap
 const vw={open:0,target:0,list:[],idx:0,from:null,drag:null,tilt:{x:0,y:0},tiltT:{x:0,y:0},swap:0};
 function openViewer(n){if(!$('sum').classList.contains('on'))return;
- const list=[LEGENDS[n],INFORMS[n],n].filter(k=>k&&owned.has(k)); if(!list.length)return;
- vw.list=list; vw.idx=0; vw.target=1; vw.from=grid[SLOTS.indexOf(n)]; setVCard();
+ const list=(ITEMS.includes(n)?[n]:[LEGENDS[n],SHINIES[n],CARDS.informs[n],UPGRADES[n],n]).filter(k=>k&&owned.has(k)); if(!list.length)return;
+ vw.list=list; vw.idx=0; vw.target=1; vw.from=ITEMS.includes(n)?kgrid[ITEMS.indexOf(n)]:grid[SLOTS.indexOf(n)]; setVCard();
  $('vdots').innerHTML=list.length>1?list.map(()=>'<i></i>').join(''):''; $('viewer').classList.add('on');}
 function closeViewer(){vw.target=0; $('viewer').classList.remove('on');}
-function setVCard(){const k=vw.list[vw.idx]; $('vimg').src=`img/${k}.webp`; $('vimg').alt=nice(k); $('vcard').classList.toggle('inf',SPECIALS.includes(k)); $('vcard').classList.toggle('leg',k.startsWith('LEG_'));
+function setVCard(){const k=vw.list[vw.idx]; $('vimg').src=`img/${k}.webp`; $('vimg').alt=nice(k); $('vcard').classList.toggle('inf',SPECIALS.includes(k)); $('vcard').classList.toggle('leg',k.startsWith('LEG_')); $('vcard').classList.toggle('item',k.startsWith('ITM_'));
  [...$('vdots').children].forEach((d,i)=>d.className=i===vw.idx?'on':'');}
 function vDragMove(pt){const d=vw.drag, dx=pt.x-d.x0, dy=pt.y-d.y0; if(Math.hypot(dx,dy)>14)d.moved=true;
  if(d.moved){vw.tiltT.y=cl(dx*0.16,-30,30); vw.tiltT.x=cl(-dy*0.12,-24,24);}}

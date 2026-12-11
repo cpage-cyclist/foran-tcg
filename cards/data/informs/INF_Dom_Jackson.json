@@ -1,0 +1,37 @@
+{
+  "type": "inform",
+  "rider": "Dom_Jackson",
+  "name": "DOM JACKSON",
+  "role": "ALL-ROUNDER",
+  "age": 29,
+  "height": "1.86m",
+  "weight": 73,
+  "hometown": "London",
+  "stats": {
+    "sprint": 25,
+    "oneday": 67,
+    "climbing": 91,
+    "gc": 97,
+    "threshold": 380,
+    "peak": 1327
+  },
+  "boosts": {
+    "sprint": 5,
+    "oneday": 6,
+    "climbing": 1,
+    "gc": 1,
+    "threshold": 8,
+    "peak": 60
+  },
+  "race": "Hillingdon",
+  "date": "19 August 2025",
+  "bio": "Just a chill guy who likes cycling. Enjoys eating PF&H products, wearing Spatz kit and shopping at Sigma Sports.",
+  "fav": "Rás Tailteann",
+  "photo": {
+    "head": [
+      340,
+      160
+    ],
+    "headWidth": 112
+  }
+}
