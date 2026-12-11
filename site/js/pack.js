@@ -1,9 +1,10 @@
 // Pack opening: timeline, rendering and input. Settings live in config.js, the card list in cards.js.
 const ALL=CARDS.base, LEGENDS=CARDS.legends||{}, UPGRADES=CARDS.upgrades||{}, ITEMS=CARDS.items||[], PACK=CFG.packSize, INF_RATE=CFG.informRate, LEG_RATE=CFG.legendRate||0, ITEM_RATE=CFG.itemRate||0;
-const INFORMS=Object.assign({},UPGRADES,CARDS.informs);   // rider -> the special card tucked behind their slot
+const SHINIES=CARDS.shinies||{}, SHINY_RATE=CFG.shinyRate||0;
+const INFORMS=Object.assign({},SHINIES,UPGRADES,CARDS.informs);   // rider -> the special card tucked behind their slot
 const RARE_POOL=[...Object.values(CARDS.informs),...Object.values(UPGRADES)];
-const SPECIALS=[...RARE_POOL,...Object.values(LEGENDS)], TOTAL=ALL.length+SPECIALS.length;
-const nice=k=>k.replace('ITM_','').replace('UPG_','Upgrade ').replace('INF_','In form ').replace('LEG_','Legend ').replace(/_/g,' ');
+const SPECIALS=[...RARE_POOL,...Object.values(LEGENDS),...Object.values(SHINIES)], TOTAL=ALL.length+SPECIALS.length;
+const nice=k=>k.replace('SHN_','Shiny ').replace('ITM_','').replace('UPG_','Upgrade ').replace('INF_','In form ').replace('LEG_','Legend ').replace(/_/g,' ');
 const $=id=>document.getElementById(id);
 // Size the 1080x1920 stage with CSS zoom (not a scale transform) so iPhone Safari/Chrome draw
 // layers at their on-screen size. A scale transform made WebKit rasterise every layer at full
@@ -60,11 +61,12 @@ let ORDER=[],GEMS=[],NEW=[];
 function newPack(){
  const pool=[...ALL].sort(()=>Math.random()-.5); ORDER=pool.slice(0,PACK);
  const r=Math.random(), pick=o=>{const ks=Object.values(o);return ks[Math.floor(Math.random()*ks.length)]};
- KIND=r<LEG_RATE&&Object.keys(LEGENDS).length?'legend':r<LEG_RATE+INF_RATE?'inform':null; INF=!!KIND;
- if(KIND)ORDER[NC]=KIND==='legend'?pick(LEGENDS):RARE_POOL[Math.floor(Math.random()*RARE_POOL.length)];
+ const hasS=Object.keys(SHINIES).length, hasL=Object.keys(LEGENDS).length;
+ KIND=hasS&&r<SHINY_RATE?'shiny':hasL&&r<SHINY_RATE+LEG_RATE?'legend':r<SHINY_RATE+LEG_RATE+INF_RATE?'inform':null; INF=!!KIND;
+ if(KIND)ORDER[NC]=KIND==='legend'?pick(LEGENDS):KIND==='shiny'?pick(SHINIES):RARE_POOL[Math.floor(Math.random()*RARE_POOL.length)];
  if(ITEMS.length&&Math.random()<ITEM_RATE)ORDER[Math.floor(Math.random()*NC)]=ITEMS[Math.floor(Math.random()*ITEMS.length)];
- $('rareTxt').textContent=KIND==='legend'?'LEGEND':'IN FORM';
- TINT=KIND==='legend'?'#ffd98a':KIND==='inform'?'#ff6680':'#ffffff'; $('wrap').style.setProperty('--tint',TINT); $('wrap').classList.toggle('legend',KIND==='legend');
+ $('rareTxt').textContent=KIND==='legend'?'LEGEND':KIND==='shiny'?'SHINY':ORDER[NC]&&ORDER[NC].startsWith('UPG_')?'UPGRADE':'IN FORM';
+ TINT=KIND==='legend'?'#ffd98a':KIND==='shiny'?'#9fe8ff':KIND==='inform'?'#ff6680':'#ffffff'; $('wrap').style.setProperty('--tint',TINT); $('wrap').classList.toggle('legend',KIND==='legend');
  RD=INF?CFG.t.informTotal:D; T_G=T_R+RD;
  GEMS=ORDER.map((_,i)=>i===NC&&INF?4:1);
  NEW=ORDER.map(n=>!owned.has(n));
@@ -284,7 +286,7 @@ start();requestAnimationFrame(t=>{last=t;frame(t)});
 // ---------- collection viewer: tap a rider to zoom into their card(s); drag to tilt, flick to swap
 const vw={open:0,target:0,list:[],idx:0,from:null,drag:null,tilt:{x:0,y:0},tiltT:{x:0,y:0},swap:0};
 function openViewer(n){if(!$('sum').classList.contains('on'))return;
- const list=(ITEMS.includes(n)?[n]:[LEGENDS[n],CARDS.informs[n],UPGRADES[n],n]).filter(k=>k&&owned.has(k)); if(!list.length)return;
+ const list=(ITEMS.includes(n)?[n]:[LEGENDS[n],SHINIES[n],CARDS.informs[n],UPGRADES[n],n]).filter(k=>k&&owned.has(k)); if(!list.length)return;
  vw.list=list; vw.idx=0; vw.target=1; vw.from=ITEMS.includes(n)?kgrid[ITEMS.indexOf(n)]:grid[SLOTS.indexOf(n)]; setVCard();
  $('vdots').innerHTML=list.length>1?list.map(()=>'<i></i>').join(''):''; $('viewer').classList.add('on');}
 function closeViewer(){vw.target=0; $('viewer').classList.remove('on');}

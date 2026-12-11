@@ -8,6 +8,7 @@ Card types (the "type" field):
   inform   Race Winner layout, black map with red roads, red rim, stat boosts   -> INF_<Rider>
   upgrade  Race Winner layout, silver rim, mid-season stat boosts               -> UPG_<Rider>
   legend   black-and-white full art, monochrome map, white-gold rim             -> LEG_<Rider>
+  shiny    base-card layout with the rider's OLD headshot and a prismatic rim -> SHN_<Rider>
   item     sponsor kit-bag card: illustration, effect, sponsor logo             -> ITM_<Name>
 Base cards are designed on the Claude design canvas and exported to site/img/ by hand.
 
@@ -25,7 +26,8 @@ IMG = os.path.join(REPO, 'site', 'img'); BUILD = os.path.join(REPO, 'cards', 'bu
 BASE = ['Charles_Page', 'Thomas_Quaid', 'Christo_Chilton', 'Craig_Macauley', 'Danylo_Riwnyj', 'Dom_Jackson',
         'Jack_Lockwood', 'Jordan_Giles', 'Liam_Crowley', 'Nathan_Levitt', 'Nick_Tyrie', 'Ollie_Hucks',
         'Ollie_Snodden', 'Tobias_Dahlhaus', 'Tom_Doig']
-PREFIX = {'inform': 'INF_', 'upgrade': 'UPG_', 'legend': 'LEG_', 'item': 'ITM_'}
+PREFIX = {'inform': 'INF_', 'upgrade': 'UPG_', 'legend': 'LEG_', 'shiny': 'SHN_', 'item': 'ITM_'}
+SQUAD = {k: v for k, v in json.load(open(os.path.join(REPO, 'cards', 'squad.json'), encoding='utf-8')).items() if not k.startswith('_')}
 BUDGET = 280
 MS = 'font-family:Montserrat,sans-serif'
 A = lambda f: 'file://' + os.path.join(ASSETS, f)
@@ -36,7 +38,10 @@ def load(only=None):
     for f in sorted(glob.glob(os.path.join(DATA, '*', '*.json'))):
         key = os.path.basename(f)[:-5]
         if only and only.lower() not in key.lower(): continue
-        d = json.load(open(f, encoding='utf-8')); d['key'] = key; d['dir'] = os.path.dirname(f); cards.append(d)
+        d = json.load(open(f, encoding='utf-8'))
+        base = SQUAD.get(d.get('rider'), {})
+        d = {**base, **d, 'stats': {**base.get('stats', {}), **d.get('stats', {})}}   # anything not given comes from the rider's base card
+        d['key'] = key; d['dir'] = os.path.dirname(f); cards.append(d)
     return cards
 
 def check(c):
@@ -53,7 +58,8 @@ def check(c):
         if t in ('inform', 'upgrade'):
             if not c.get('boosts'): errs.append("missing 'boosts'")
             if not c.get('race') or not c.get('date'): errs.append("missing 'race' or 'date'")
-            if t == 'inform' and c.get('rider') not in BASE: errs.append(f"rider {c.get('rider')} has no base card")
+            if c.get('rider') not in BASE: errs.append(f"rider {c.get('rider')} has no base card")
+        if t == 'shiny' and c.get('rider') not in BASE: errs.append(f"rider {c.get('rider')} has no base card")
         ph = os.path.join(c['dir'], c['key'] + '.png')
         if not os.path.exists(ph): errs.append(f"photo missing: {os.path.relpath(ph, REPO)}")
         else:
@@ -85,11 +91,29 @@ def stat_row(label, base, boost, mx, kg, num='#f6d77f', up='#4ff08f'):
 
 STATS = [('SPRINT', 'sprint', 100), ('ONE-DAY', 'oneday', 100), ('CLIMBING', 'climbing', 100), ('GC', 'gc', 100), ('THRESHOLD', 'threshold', 450), ('PEAK POWER', 'peak', 2000)]
 
+def find_head(im):
+    """Best-guess head centre and width (within ~20%; check the contact sheet and set "photo": {"head": [x, y], "headWidth": w} to override) from a cut-out's transparency: follow the torso's centre line up
+    to the top of the head, then measure the head's width a little below that. Raised arms are ignored."""
+    import numpy as np
+    al = np.asarray(im.split()[3]) > 40; ys, xs = np.nonzero(al)
+    if not len(ys): return im.width / 2, im.height * 0.08, im.width * 0.2
+    y0, y1 = ys.min(), ys.max(); H = y1 - y0
+    mid = al[y0 + int(H * .3):y0 + int(H * .5)]
+    cx = int(np.median(np.nonzero(mid)[1])) if mid.any() else im.width // 2
+    band = al[:, max(0, cx - 6):cx + 7].any(1); top = int(np.argmax(band))
+    row = al[min(top + int(H * .075), im.height - 1)]
+    l = r = cx
+    while l > 0 and row[l - 1]: l -= 1
+    while r < len(row) - 1 and row[r + 1]: r += 1
+    w = max(r - l, H * .04)
+    return (l + r) / 2, top + w * 0.5, w
+
 def photo_tag(c, target_head=66, at=(180, 150)):
     """Place the cut-out so the head sits where it would on a headshot."""
     ph = os.path.join(c['dir'], c['key'] + '.png'); im = Image.open(ph); p = c.get('photo', {})
-    hx, hy = p.get('head', [im.width / 2, im.height * 0.08])
-    s = p.get('scale') or target_head / p.get('headWidth', im.width * 0.2)
+    if 'head' in p: hx, hy = p['head']; hw = p.get('headWidth')
+    else: hx, hy, hw = find_head(im)
+    s = p.get('scale') or target_head / (hw or p.get('headWidth') or im.width * 0.2)
     return f'<img src="file://{ph}" style="position:absolute;left:{at[0] - hx * s - 16:.0f}px;top:{at[1] - hy * s - 16:.0f}px;width:{im.width * s:.0f}px;{p.get("css", "")};filter:{p.get("filter", "")} drop-shadow(0 10px 24px rgba(0,0,0,.6))">'
 
 def rider_panel(c, left_title, left_html, facts=None):
@@ -205,7 +229,32 @@ def tpl_item(c):
   <div style="color:#fff;{MS};font-weight:700;font-size:11px;letter-spacing:2px;text-align:right;opacity:.9">SUPPORTED BY<br>{sname.upper()}</div></div>
 </div>''')
 
-TEMPLATES = {'inform': tpl_special, 'upgrade': tpl_special, 'legend': tpl_legend, 'item': tpl_item}
+def tpl_shiny(c):
+    kg = c.get('weight')
+    rows = ''
+    for l, k, mx in STATS:
+        v = c['stats'][k]; pw = k in ('threshold', 'peak')
+        kk = f'({v / kg:.1f} W/kg)' if pw and kg else ''
+        rows += f'''<div><div style="text-align:right;{MS};font-weight:700;font-size:12px;line-height:12px;height:12px;margin-bottom:3px;opacity:.85">{kk}</div>
+<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;height:34px"><div style="{MS};font-weight:700;font-size:12px;letter-spacing:1.5px;line-height:1.1;padding-bottom:2px">{l.replace(' ', '<br>') if l == 'PEAK POWER' else l}</div>
+<div style="{MS};font-weight:900;font-size:34px;line-height:1">{v}{'<span style="font-size:14px">W</span>' if pw else ''}</div></div>
+<div style="margin-top:6px;height:7px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.22)"><div style="height:100%;border-radius:4px;width:{min(v / mx, 1) * 100:.0f}%;background:linear-gradient(90deg,#fff,#ffd9f0,#d9f6ff)"></div></div></div>'''
+    ph = os.path.join(c['dir'], c['key'] + '.png')
+    year = c.get('year', '')
+    left = f'<div style="font-weight:700">The original</div><div>Headshot from {year}.</div>' if year else '<div style="font-weight:700">The original</div><div>An old headshot, back in the set.</div>'
+    body = f'''<img src="{A('map_red.jpg')}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+<div style="position:absolute;inset:0;mix-blend-mode:color-dodge;opacity:.35;background:linear-gradient(125deg,rgba(255,95,109,0) 10%,#ff5f6d 22%,#ffc371 30%,#f9f871 38%,#67f5c8 46%,#5ab2ff 54%,#b88bff 62%,#ff7ad9 70%,rgba(255,122,217,0) 82%)"></div>
+{FOIL}
+<div style="position:relative;height:100%;box-sizing:border-box;padding:24px 26px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;justify-content:space-between"><img src="{A('foran.webp')}" style="height:24px">
+<div style="background:linear-gradient(90deg,#ff9bd2,#fff3a6,#9ff5e1,#a9c8ff);color:#3b0a12;{MS};font-weight:900;font-size:13px;letter-spacing:3px;padding:7px 12px;border-radius:6px">SHINY{' · ' + str(year) if year else ''}</div></div>
+<div style="position:relative;flex:1;min-height:0;display:flex;align-items:stretch;gap:8px">
+<div style="position:relative;flex:1;min-width:0"><img src="file://{ph}" style="position:absolute;left:-26px;bottom:0;width:calc(100% + 26px);height:100%;object-fit:contain;object-position:30% 100%;filter:drop-shadow(0 10px 20px rgba(0,0,0,.35))"></div>
+<div style="width:210px;display:flex;flex-direction:column;justify-content:center;gap:14px">{rows}</div></div>
+{rider_panel(c, 'THE ORIGINAL', left)}</div>'''
+    return frame('conic-gradient(from 210deg,#ff9bd2,#fff3a6,#9ff5e1,#a9c8ff,#e6b3ff,#ff9bd2)', SHEEN, '#8c1a2b', body, '#f4ecea', '#3b0a12')
+
+TEMPLATES = {'shiny': tpl_shiny, 'inform': tpl_special, 'upgrade': tpl_special, 'legend': tpl_legend, 'item': tpl_item}
 
 # ---------------------------------------------------------------- outputs
 def write_cards_js(cards_all):
@@ -226,6 +275,9 @@ const CARDS = {{
   }},
   legends: {{                  // former riders -> legend card (own slot in the collection)
 {pair('legend')}
+  }},
+  shinies: {{                  // rider -> super-rare shiny (old headshot)
+{pair('shiny')}
   }},
   items: [                    // sponsor kit-bag cards
 {items}

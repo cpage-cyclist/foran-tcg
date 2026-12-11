@@ -16,6 +16,9 @@ const CARDS = {
   legends: {                  // former riders -> legend card (own slot in the collection)
     Robin_Mould: 'LEG_Robin_Mould'
   },
+  shinies: {                  // rider -> super-rare shiny (old headshot)
+
+  },
   items: [                    // sponsor kit-bag cards
     'ITM_Foran_Office_Teddington',
     'ITM_Hampton_Wick_Store',
