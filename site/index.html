@@ -15,7 +15,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f1e3e6;touch-action:n
 #bgR{position:absolute;inset:0;opacity:0;background:radial-gradient(110% 75% at 50% 46%,#b8405e 0%,#7a1a35 42%,#3d0819 80%,#2a0410 100%)}
 #stage{position:absolute;left:50%;top:50%;width:1080px;height:1920px;perspective:2400px;font-family:Montserrat,sans-serif;transform-origin:50% 50%}
 #cam{position:absolute;inset:0;transform-origin:50% 45%;will-change:transform}
-#burst,.rays,#rainbow,#rareGlow,#halo,#flash,#bgR,.gem,.spk{will-change:transform,opacity}
 .soft{position:absolute;border-radius:50%;pointer-events:none}
 #halo{left:540px;top:860px;width:900px;height:900px;margin:-450px 0 0 -450px;background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(255,240,244,.55) 32%,rgba(255,230,236,0) 66%)}
 #shadow{left:540px;top:1150px;width:420px;height:70px;margin:-35px 0 0 -210px;background:radial-gradient(ellipse,rgba(90,15,35,.32) 0%,rgba(90,15,35,0) 70%)}
@@ -47,7 +46,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f1e3e6;touch-action:n
 .card .b{transform:rotateY(180deg)}
 .card img{width:100%;height:100%;display:block}
 .dim{position:absolute;inset:0;background:#2a0612;opacity:0;pointer-events:none}
-.holo{position:absolute;left:-100%;top:-100%;width:300%;height:300%;will-change:transform,opacity;mix-blend-mode:color-dodge;opacity:0;background:linear-gradient(115deg,#ff5f6d 0%,#ffc371 16%,#f9f871 30%,#67f5c8 46%,#5ab2ff 62%,#b88bff 78%,#ff7ad9 100%);background-size:100% 100%}
+.holo{position:absolute;inset:0;mix-blend-mode:color-dodge;opacity:0;background:linear-gradient(115deg,#ff5f6d 0%,#ffc371 16%,#f9f871 30%,#67f5c8 46%,#5ab2ff 62%,#b88bff 78%,#ff7ad9 100%);background-size:300% 300%}
 .card.inf .holo{mix-blend-mode:screen}
 .foilx{position:absolute;inset:0;mix-blend-mode:overlay;opacity:0;background:repeating-linear-gradient(60deg,rgba(255,255,255,0) 0,rgba(255,255,255,.6) 2px,rgba(255,255,255,0) 7px)}
 .glint{position:absolute;top:-30%;left:0;width:30%;height:160%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));mix-blend-mode:soft-light;opacity:0}
@@ -56,7 +55,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f1e3e6;touch-action:n
 .gem{width:46px;height:46px;transform:rotate(45deg) scale(0);border:5px solid #8c1a2b;background:linear-gradient(135deg,#fff,#f3d9dd);border-radius:6px}
 .gem.gold{border-color:#c9952f;background:linear-gradient(135deg,#fff6d6,#f2cf72);box-shadow:0 0 18px rgba(255,210,120,.8)}
 .spk{position:absolute;left:0;top:0;width:60px;height:60px;margin:-30px 0 0 -30px;opacity:0;pointer-events:none;background:linear-gradient(90deg,transparent 45%,#fff 50%,transparent 55%),linear-gradient(0deg,transparent 45%,#fff 50%,transparent 55%),radial-gradient(circle,#fff 0%,rgba(255,240,200,.8) 18%,transparent 40%)}
-#flash{position:absolute;left:-2000px;right:-2000px;top:-2000px;bottom:-2000px;background:#fff;opacity:0;pointer-events:none}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
 .hint{position:absolute;left:0;right:0;text-align:center;font-weight:800;letter-spacing:8px;font-size:32px;color:#8c1a2b;opacity:0;pointer-events:none}
 #hintA{top:1290px} #hintB{top:1520px} #hintC{top:1640px}
 #rareTxt{position:absolute;left:0;right:0;top:250px;text-align:center;font-weight:900;font-size:44px;letter-spacing:14px;color:#ffe6a6;opacity:0;text-shadow:0 0 24px rgba(255,200,110,.8);pointer-events:none}
@@ -100,8 +99,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f1e3e6;touch-action:n
   <button id="again" type="button">OPEN ANOTHER PACK</button>
   <button id="reset" type="button">Reset my collection</button></div>
  <button id="skip" type="button">SKIP ››</button>
- <div id="flash"></div>
-</div></div>
+ </div>
+<div id="flash"></div></div>
 <script>
 const ALL=['Charles_Page','Thomas_Quaid','Christo_Chilton','Craig_Macauley','Danylo_Riwnyj','Dom_Jackson','Jack_Lockwood','Jordan_Giles','Liam_Crowley','Nathan_Levitt','Nick_Tyrie','Ollie_Hucks','Ollie_Snodden','Tobias_Dahlhaus','Tom_Doig'];
 const PACK=5, INFORMS={Danylo_Riwnyj:'INF_Danylo_Riwnyj',Dom_Jackson:'INF_Dom_Jackson',Ollie_Hucks:'INF_Ollie_Hucks'}, TOTAL=ALL.length+Object.keys(INFORMS).length, INF_RATE=0.2;
@@ -124,9 +123,7 @@ const grid=ALL.map(n=>{const d=document.createElement('div');d.className='slot';
 function setGC(el,key,under,dark){if(!el)return; const has=owned.has(key);
  el.className='gc'+(under?' under':' top')+(has?(ORDER.includes(key)?' got':''):' unk'+(dark?' dk':''));
  el.style.backgroundImage=has?`url(img/${key}.webp)`:'none'; el.setAttribute('aria-label',has?key.replace('INF_','In form ').replace('_',' '):'Not found yet');}
-const fx=$('fx').getContext('2d');
-// warm the image cache so the collection grid and cards appear instantly
-addEventListener('load',()=>setTimeout(()=>[...ALL,'INF_Danylo_Riwnyj','INF_Dom_Jackson','INF_Ollie_Hucks'].forEach(n=>{const im=new Image();im.src=`img/${n}.webp`;im.decode&&im.decode().catch(()=>{})}),600)); let fxWas=true;
+const fx=$('fx').getContext('2d'); let fxWas=true;
 const HEAVY=['rays','rays2','burst','rainbow','rareGlow','halo','shadow','flash','bgR'].map($);
 // ---------- maths
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), p=(t,a,b)=>cl((t-a)/(b-a)), lerp=(a,b,k)=>a+(b-a)*k;
@@ -238,7 +235,7 @@ function render(t,rt){
      x=Math.sin(rt*70)*charge*charge*10; sc*=1+0.04*charge+0.05*pulse(t,T_REV,0.7,.15);
      y-=Math.sin(fl*Math.PI)*60;
      op*=1-eio(p(t,T_G-0.3,T_G+0.2));
-     const h=0.2*p(t,T_REV,T_REV+0.4); c._holo.style.opacity=h; c._holo.style.transform=`translate(${(Math.sin(rt*2.6)*22).toFixed(2)}%,${(Math.cos(rt*1.9)*22).toFixed(2)}%)`;
+     const h=0.2*p(t,T_REV,T_REV+0.4); c._holo.style.opacity=h; c._holo.style.backgroundPosition=`${50+50*Math.sin(rt*2.6)}% ${50+50*Math.cos(rt*1.9)}%`;
      c._foil.style.opacity=0.16*p(t,T_REV,T_REV+0.4);}
    const settled=f*(isR?p(t,T_REV,T_REV+0.6):1)*(1-p(t,s+D-0.35,s+D-0.3)*(isR?0:1));
    ryd+=Math.sin(rt*1.1)*5*settled; rxd=Math.cos(rt*0.9)*3*settled;
@@ -276,7 +273,7 @@ function render(t,rt){
  grid.forEach((im,i)=>{const row=Math.floor(i/5),k=i%5,a=p(t,T_G+0.1+i*0.045,T_G+0.6+i*0.045),e=back(a);
    im.style.transform=`translate(${(k-2)*205}px,${[-330,-35,260][row]+(1-e)*120}px) scale(${0.5+0.5*e})`;});
  $('flash').style.opacity=flash;
- HEAVY.forEach(e=>{e.style.visibility=+e.style.opacity>0.002?'visible':'hidden'});
+ HEAVY.forEach(e=>{const on=+e.style.opacity>0.002; if(e._on!==on){e._on=on; e.style.visibility=on?'visible':'hidden'; e.style.willChange=on?'transform,opacity':'auto';}});
  $('skip').style.display=t>T_C0&&t<T_G?'block':'none';
 }
 function finish(){ORDER.forEach(n=>owned.add(n));save();
