@@ -32,12 +32,19 @@ The 15 base cards are designed on the Claude design canvas "Foran CT Rider Card 
 
 ## Card factory
 
+**Quickest way in:** the *Foran card builder* page on Claude (https://claude.ai/artifact/61oWGH61BaoVT8r86NhPbA). Pick the card type
+(inform, upgrade, shiny, legend), the rider, upload the cut-out, fill in only what that type needs: base-card details
+come from `cards/squad.json`. Requests queue up there; ask Claude to "build the new cards" and they become data files,
+get rendered and checked, and arrive as one pull request.
+
 Every card except the 15 base cards is built from data by `tools/make_cards.py`:
 
 ```
 cards/data/informs/INF_<Rider>.json + .png     inform (Race Winner layout, black map, red rim)
 cards/data/upgrades/UPG_<Rider>.json + .png    mid-season upgrade (silver rim, UPGRADE tag)
 cards/data/legends/LEG_<Rider>.json + .png     legend (black and white, white-gold rim)
+cards/data/shinies/SHN_<Rider>.json + .png     shiny (base-card layout, rider's OLD headshot, prismatic rim)
+cards/squad.json                               every rider's base-card details (auto-filled into special cards)
 cards/data/items/ITM_<Name>.json               sponsor kit-bag item (illustration, effect, sponsor logo)
 cards/assets/                                  maps, logos and wordmark the templates use
 ```
