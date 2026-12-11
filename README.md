@@ -37,3 +37,11 @@ The 15 base cards are designed on the Claude design canvas "Foran CT Rider Card 
 - `python3 tools/optimize_images.py` compresses `site/img/` (WebP q80, max 760px wide). Run it after adding new card images. It skips images that are already optimised.
 
 Both need `pip install playwright pillow` and `playwright install chromium`.
+
+## Going live
+
+Netlify only builds commits it can verify as the repo owner's. So:
+
+1. Changes are pushed to a branch and opened as a pull request.
+2. The owner merges it on GitHub (**Merge pull request** → *Create a merge commit*). That makes a verified commit.
+3. Netlify builds `main` and the site updates at foran-tcg.netlify.app.
