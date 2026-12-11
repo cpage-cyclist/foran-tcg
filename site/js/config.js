@@ -14,8 +14,8 @@ const CFG = {
     informTotal: 3.7          // whole inform sequence before you can tap on
   },
   fx: {
-    tearSparks: 96,           // particle counts (lower = lighter on older phones)
-    tearGlitter: 24,
+    confetti: 50,             // foil flakes when the pack tears (lower = lighter on older phones)
+    tearGlints: 26,           // little light glints from the opening
     cardSparks: 22,
     informSparks: 110,
     shake: 1,                 // camera shake strength (0 = off)

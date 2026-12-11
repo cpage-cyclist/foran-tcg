@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f3e6e9">
 <title>Foran 2027 · Open a pack</title>
-<meta name="claude:search" content="A mobile pack-opening page for Foran CT 2027 rider trading cards, in the style of a digital trading-card game. Pick a foil pack from a carousel, swipe across the top to tear it open with a light burst, then tap through five cards ending in a rare holo reveal and a collection grid.">
+<meta name="claude:search" content="A mobile pack-opening page for Foran CT 2027 rider trading cards, in the style of a digital trading-card game. Pick a foil pack from a carousel, swipe across the top to tear it open as light spills out, then tap through five cards ending in a rare holo reveal and a collection grid.">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/pack.css">
 <link rel="preload" as="image" href="img/pack.webp">
 </head>
 <body>
-<div id="wrap"><div id="bgL"></div><div id="bgR"></div><div id="vbg"></div>
+<div id="wrap"><div id="bgL"></div><div id="bgR"></div><div id="dim"></div><div id="vbg"></div>
 <div id="stage" aria-label="Foran 2027 rider card pack opening">
  <div id="cam">
   <div class="soft" id="halo"></div><div class="soft" id="shadow"></div>
@@ -19,7 +19,7 @@
   <div class="rays" id="rays2"></div><div class="soft" id="rareGlow"></div>
   <div class="soft" id="burst"></div><div class="rays" id="rays"></div><div id="rainbow"></div>
   <div id="cards"></div>
-  <div id="pack"><div class="half" id="pBot"><img src="img/pack.webp" alt=""></div><div class="half" id="pTop"><img src="img/pack.webp" alt=""></div><div id="guide"></div><div id="finger"></div><div id="slice"></div></div>
+  <div id="pack"><div class="half" id="pBot"><img src="img/pack.webp" alt=""><div id="glowIn"></div></div><div id="spill"><div id="spillRays"></div></div><div class="half" id="pTop"><img src="img/pack.webp" alt=""></div><div id="guide"></div><div id="finger"></div><div id="slice"></div></div>
   <canvas id="fx" width="540" height="960"></canvas>
   <div id="gems"></div>
  </div>
