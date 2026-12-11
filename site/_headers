@@ -1,0 +1,7 @@
+# Card art rarely changes: let phones cache it for a week, re-check pages and code each visit.
+/img/*
+  Cache-Control: public, max-age=604800
+/css/*
+  Cache-Control: public, max-age=0, must-revalidate
+/js/*
+  Cache-Control: public, max-age=0, must-revalidate

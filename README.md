@@ -6,7 +6,12 @@ Foran CT's 2027 rider trading cards and the "open a pack" web page riders use on
 
 ```
 site/                     ← what Netlify publishes (netlify.toml: publish = "site")
-  index.html              pack-opening page (carousel → swipe to tear → 5 cards → collection)
+  index.html              page skeleton
+  css/pack.css            styles
+  js/config.js            ← tweak here: inform rate, timings, particle counts, shake strength
+  js/cards.js             the card list (base riders + informs)
+  js/pack.js              timeline, animation and input
+  _headers                caching (card images cached on phones for a week)
   img/                    card fronts (Firstname_Lastname.webp), informs (INF_*.webp),
                           Back.webp, pack.webp, foran.webp
 cards/inform/             how the inform cards are made
@@ -28,12 +33,13 @@ The 15 base cards are designed on the Claude design canvas "Foran CT Rider Card 
 1. Put the rider's cut-out PNG in `cards/inform/`.
 2. Add an entry to the `R` list in `make_informs.py` (photo, head position, stats, boosts, race and date).
 3. Run `python3 cards/inform/make_informs.py`. It writes `site/img/INF_<Name>.webp`.
-4. In `site/index.html`, add the rider to `INFORMS`.
+4. In `site/js/cards.js`, add the rider to `informs`.
 5. Push. Netlify redeploys.
 
 ## Tools
 
 - `python3 tools/perf.py` plays a base pack and an inform pack at iPhone size with the CPU slowed 4×, and prints fps and janky-frame % per step. Run it before and after any animation change.
+- `python3 tools/playthrough.py [--inform]` screenshots every step of a pack into `tools/shots/sheet.jpg`.
 - `python3 tools/optimize_images.py` compresses `site/img/` (WebP q80, max 760px wide). Run it after adding new card images. It skips images that are already optimised.
 
 Both need `pip install playwright pillow` and `playwright install chromium`.
