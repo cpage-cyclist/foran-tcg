@@ -30,3 +30,10 @@ The 15 base cards are designed on the Claude design canvas "Foran CT Rider Card 
 3. Run `python3 cards/inform/make_informs.py`. It writes `site/img/INF_<Name>.webp`.
 4. In `site/index.html`, add the rider to `INFORMS`.
 5. Push. Netlify redeploys.
+
+## Tools
+
+- `python3 tools/perf.py` plays a base pack and an inform pack at iPhone size with the CPU slowed 4×, and prints fps and janky-frame % per step. Run it before and after any animation change.
+- `python3 tools/optimize_images.py` compresses `site/img/` (WebP q80, max 760px wide). Run it after adding new card images. It skips images that are already optimised.
+
+Both need `pip install playwright pillow` and `playwright install chromium`.

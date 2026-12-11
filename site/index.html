@@ -14,7 +14,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f1e3e6;touch-action:n
 #bgL{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 42%,#ffffff 0%,#f8f0f2 38%,#eedde1 70%,#e3cbd0 100%)}
 #bgR{position:absolute;inset:0;opacity:0;background:radial-gradient(110% 75% at 50% 46%,#b8405e 0%,#7a1a35 42%,#3d0819 80%,#2a0410 100%)}
 #stage{position:absolute;left:50%;top:50%;width:1080px;height:1920px;perspective:2400px;font-family:Montserrat,sans-serif;transform-origin:50% 50%}
-#cam{position:absolute;inset:0;transform-origin:50% 45%}
+#cam{position:absolute;inset:0;transform-origin:50% 45%;will-change:transform}
+#burst,.rays,#rainbow,#rareGlow,#halo,#flash,#bgR,.gem,.spk{will-change:transform,opacity}
 .soft{position:absolute;border-radius:50%;pointer-events:none}
 #halo{left:540px;top:860px;width:900px;height:900px;margin:-450px 0 0 -450px;background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(255,240,244,.55) 32%,rgba(255,230,236,0) 66%)}
 #shadow{left:540px;top:1150px;width:420px;height:70px;margin:-35px 0 0 -210px;background:radial-gradient(ellipse,rgba(90,15,35,.32) 0%,rgba(90,15,35,0) 70%)}
@@ -46,7 +47,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f1e3e6;touch-action:n
 .card .b{transform:rotateY(180deg)}
 .card img{width:100%;height:100%;display:block}
 .dim{position:absolute;inset:0;background:#2a0612;opacity:0;pointer-events:none}
-.holo{position:absolute;inset:0;mix-blend-mode:color-dodge;opacity:0;background:linear-gradient(115deg,#ff5f6d 0%,#ffc371 16%,#f9f871 30%,#67f5c8 46%,#5ab2ff 62%,#b88bff 78%,#ff7ad9 100%);background-size:300% 300%}
+.holo{position:absolute;left:-100%;top:-100%;width:300%;height:300%;will-change:transform,opacity;mix-blend-mode:color-dodge;opacity:0;background:linear-gradient(115deg,#ff5f6d 0%,#ffc371 16%,#f9f871 30%,#67f5c8 46%,#5ab2ff 62%,#b88bff 78%,#ff7ad9 100%);background-size:100% 100%}
 .card.inf .holo{mix-blend-mode:screen}
 .foilx{position:absolute;inset:0;mix-blend-mode:overlay;opacity:0;background:repeating-linear-gradient(60deg,rgba(255,255,255,0) 0,rgba(255,255,255,.6) 2px,rgba(255,255,255,0) 7px)}
 .glint{position:absolute;top:-30%;left:0;width:30%;height:160%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));mix-blend-mode:soft-light;opacity:0}
@@ -123,7 +124,9 @@ const grid=ALL.map(n=>{const d=document.createElement('div');d.className='slot';
 function setGC(el,key,under,dark){if(!el)return; const has=owned.has(key);
  el.className='gc'+(under?' under':' top')+(has?(ORDER.includes(key)?' got':''):' unk'+(dark?' dk':''));
  el.style.backgroundImage=has?`url(img/${key}.webp)`:'none'; el.setAttribute('aria-label',has?key.replace('INF_','In form ').replace('_',' '):'Not found yet');}
-const fx=$('fx').getContext('2d'); let fxWas=true;
+const fx=$('fx').getContext('2d');
+// warm the image cache so the collection grid and cards appear instantly
+addEventListener('load',()=>setTimeout(()=>[...ALL,'INF_Danylo_Riwnyj','INF_Dom_Jackson','INF_Ollie_Hucks'].forEach(n=>{const im=new Image();im.src=`img/${n}.webp`;im.decode&&im.decode().catch(()=>{})}),600)); let fxWas=true;
 const HEAVY=['rays','rays2','burst','rainbow','rareGlow','halo','shadow','flash','bgR'].map($);
 // ---------- maths
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), p=(t,a,b)=>cl((t-a)/(b-a)), lerp=(a,b,k)=>a+(b-a)*k;
@@ -143,7 +146,7 @@ function newPack(){
  RD=INF?3.7:D; T_G=T_R+RD;
  GEMS=ORDER.map((_,i)=>i===NC&&INF?4:1);
  NEW=ORDER.map(n=>!owned.has(n));
- cards.forEach((c,i)=>{c._img.src=`img/${ORDER[i]}.webp`;c._img.alt=ORDER[i].replace('INF_','In form ').replace('_',' ');c.classList.toggle('inf',ORDER[i].startsWith('INF_'))});
+ cards.forEach((c,i)=>{c._img.src=`img/${ORDER[i]}.webp`;c._img.decode&&c._img.decode().catch(()=>{});c._img.alt=ORDER[i].replace('INF_','In form ').replace('_',' ');c.classList.toggle('inf',ORDER[i].startsWith('INF_'))});
 }
 let gates=[], clock=0, last=performance.now(), waiting=null, sliceDrag=null, sliceDrag0=0;
 let spin=0, spinTarget=0, autoT=0, carDrag=null;
@@ -235,7 +238,7 @@ function render(t,rt){
      x=Math.sin(rt*70)*charge*charge*10; sc*=1+0.04*charge+0.05*pulse(t,T_REV,0.7,.15);
      y-=Math.sin(fl*Math.PI)*60;
      op*=1-eio(p(t,T_G-0.3,T_G+0.2));
-     const h=0.2*p(t,T_REV,T_REV+0.4); c._holo.style.opacity=h; c._holo.style.backgroundPosition=`${50+50*Math.sin(rt*2.6)}% ${50+50*Math.cos(rt*1.9)}%`;
+     const h=0.2*p(t,T_REV,T_REV+0.4); c._holo.style.opacity=h; c._holo.style.transform=`translate(${(Math.sin(rt*2.6)*22).toFixed(2)}%,${(Math.cos(rt*1.9)*22).toFixed(2)}%)`;
      c._foil.style.opacity=0.16*p(t,T_REV,T_REV+0.4);}
    const settled=f*(isR?p(t,T_REV,T_REV+0.6):1)*(1-p(t,s+D-0.35,s+D-0.3)*(isR?0:1));
    ryd+=Math.sin(rt*1.1)*5*settled; rxd=Math.cos(rt*0.9)*3*settled;
@@ -255,10 +258,10 @@ function render(t,rt){
  const fxOn=(t>TB-0.05&&t<TB+1.6)||(t>T_C0&&t<T_R+0.1)||(INF&&t>T_R+0.3&&t<T_REV+1.9);
  if(fxOn||fxWas){fx.setTransform(1,0,0,1,0,0); fx.clearRect(0,0,540,960);} fxWas=fxOn; $('fx').style.visibility=fxOn?'visible':'hidden';
  if(fxOn){ fx.setTransform(.5,0,0,.5,0,0); fx.globalCompositeOperation='lighter'; fx.lineCap='round';
- burst(t,TB,540,TEARY,150,1,{a0:-Math.PI*0.97,a1:-Math.PI*0.03,v:2300,w:620,g:1500,life:1.5,s:9,cols:['#ffffff','#ffe2a8','#ffb3c4','#ffffff','#ff7d95']});
- burst(t,TB,540,TEARY,40,500,{a0:-Math.PI,a1:Math.PI,v:900,w:640,g:300,life:1.1,s:14,cols:['#ffffff','#fff0d0']});
+ burst(t,TB,540,TEARY,96,1,{a0:-Math.PI*0.97,a1:-Math.PI*0.03,v:2300,w:620,g:1500,life:1.5,s:9,cols:['#ffffff','#ffe2a8','#ffb3c4','#ffffff','#ff7d95']});
+ burst(t,TB,540,TEARY,24,500,{a0:-Math.PI,a1:Math.PI,v:900,w:640,g:300,life:1.1,s:14,cols:['#ffffff','#fff0d0']});
  for(let i=1;i<(INF?NC:PACK);i++)burst(t,T_C0+i*D-0.05,540,CARDY,22,900+i*50,{a0:-Math.PI,a1:Math.PI,v:1300,w:500,g:600,life:0.8,s:6,cols:['#ffffff','#ffd3dc']});
- if(INF)burst(t,T_REV,540,CARDY,180,2000,{a0:-Math.PI,a1:Math.PI,v:2600,w:300,g:900,life:1.8,s:10,cols:['#fff4cc','#ffd166','#ffffff','#ffb347','#ffe9a8']});
+ if(INF)burst(t,T_REV,540,CARDY,110,2000,{a0:-Math.PI,a1:Math.PI,v:2600,w:300,g:900,life:1.8,s:10,cols:['#fff4cc','#ffd166','#ffffff','#ffb347','#ffe9a8']});
  if(charge>0){for(let k=0;k<18;k++){const a=hash(k*9.1)*6.283+rt*0.6, ph=(rt*0.9+hash(k*3.3))%1, R=700*(1-eo(ph));
    fx.globalAlpha=charge*Math.sin(ph*Math.PI); fx.strokeStyle='#ffe3a0'; fx.lineWidth=6;
    fx.beginPath(); fx.moveTo(540+Math.cos(a)*R,CARDY+Math.sin(a)*R*1.2); fx.lineTo(540+Math.cos(a)*(R+60),CARDY+Math.sin(a)*(R+60)*1.2); fx.stroke();}}
