@@ -14,11 +14,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f1e3e6;touch-action:n
 .rp .sh{position:absolute;inset:0;background:#3a0b18;opacity:0;-webkit-mask:url(img/pack.webp) center/100% 100%;mask:url(img/pack.webp) center/100% 100%}
 #pack{position:absolute;left:50%;top:50%;width:700px;height:1080px;margin:-540px 0 0 -350px;opacity:0;will-change:transform}
 .half{position:absolute;left:0;width:700px;overflow:hidden}
-#pTop{top:0;height:150px;transform-origin:90% 100%}
-#pBot{top:150px;height:930px}
+#pTop{top:0;height:172px;transform-origin:85% 90%}
+#pBot{top:128px;height:952px}
 .half img{position:absolute;left:0;width:700px;height:1080px}
-#pTop img{top:0} #pBot img{top:-150px}
-#slice{position:absolute;left:-40px;top:146px;height:8px;width:0;background:#fff;border-radius:4px;box-shadow:0 0 18px 6px rgba(255,255,255,.95),0 0 46px 16px rgba(255,190,210,.75)}
+#pTop img{top:0} #pBot img{top:-128px}
+#slice{position:absolute;left:-40px;top:146px;height:8px;width:0;background:#fff;border-radius:4px;transform-origin:50% 50%;box-shadow:0 0 18px 6px rgba(255,255,255,.95),0 0 50px 18px color-mix(in srgb,var(--tint,#fff) 70%,transparent)}
 #guide{position:absolute;left:-30px;top:136px;width:760px;height:26px;border-radius:13px;border:3px dashed rgba(255,255,255,.9);opacity:0}
 #finger{position:absolute;top:118px;left:0;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,#fff 0 30%,rgba(255,255,255,.35) 32% 60%,rgba(255,255,255,0) 62%);opacity:0}
 #burst{left:540px;top:560px;width:1600px;height:1600px;margin:-800px 0 0 -800px;opacity:0;background:radial-gradient(circle,#fff 0%,rgba(255,250,240,.95) 10%,rgba(255,215,225,.6) 28%,rgba(255,200,215,0) 58%)}
@@ -79,9 +79,21 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f1e3e6;touch-action:n
 #vcard{position:absolute;left:50%;top:50%;width:760px;height:1062px;margin:-600px 0 0 -380px;transform-style:preserve-3d;will-change:transform}
 #vcard .f{position:absolute;inset:0;border-radius:44px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.45)}
 #vcard img{width:100%;height:100%;display:block}
-#vcard .holo{opacity:.42} #vcard.inf .holo{mix-blend-mode:screen;opacity:.24}
+#vcard .holo{opacity:.32} #vcard.inf .holo{mix-blend-mode:screen;opacity:.24}
 #vdots{position:absolute;left:0;right:0;top:1500px;display:flex;justify-content:center;gap:18px}
 #vdots i{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.35)} #vdots i.on{background:#fff}
 #vhint{position:absolute;left:0;right:0;top:1580px;text-align:center;font-weight:800;letter-spacing:6px;font-size:24px;color:#fff;opacity:0;pointer-events:none}
 #vbg{position:absolute;inset:0;background:#1c040c;opacity:0;visibility:hidden}
 #vcard.leg .holo{opacity:.2}
+
+/* opening: light lives inside the pack and spills out of the tear */
+#wrap{--tint:#ffffff}
+#glowIn{position:absolute;left:0;top:0;width:700px;height:560px;opacity:0;pointer-events:none;mix-blend-mode:screen;
+ background:linear-gradient(180deg,#fff 0%,color-mix(in srgb,var(--tint) 70%,transparent) 14%,color-mix(in srgb,var(--tint) 20%,transparent) 45%,transparent 100%)}
+#spill{position:absolute;left:-200px;width:1100px;top:-720px;height:870px;opacity:0;pointer-events:none;transform-origin:50% 100%;
+ background:radial-gradient(ellipse 42% 100% at 50% 100%,#fff 0%,color-mix(in srgb,var(--tint) 85%,transparent) 18%,color-mix(in srgb,var(--tint) 30%,transparent) 45%,transparent 72%)}
+#spillRays{position:absolute;inset:0;transform-origin:50% 100%;
+ background:repeating-conic-gradient(from -75deg at 50% 100%,rgba(255,255,255,.55) 0deg 2.5deg,rgba(255,255,255,0) 4deg 11deg);
+ -webkit-mask:radial-gradient(ellipse 50% 100% at 50% 100%,#000 10%,transparent 75%);mask:radial-gradient(ellipse 50% 100% at 50% 100%,#000 10%,transparent 75%)}
+#burst{background:radial-gradient(circle,#fff 0%,color-mix(in srgb,var(--tint) 80%,#fff) 12%,color-mix(in srgb,var(--tint) 35%,transparent) 32%,transparent 60%)!important}
+#dim{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(120% 80% at 50% 35%,#4a1022 0%,#2a0612 60%,#16030a 100%)}

@@ -29,7 +29,7 @@ function setGC(el,key,under,dark){if(!el)return; const has=owned.has(key);
  el.className='gc'+(under?' under':' top')+(has?(ORDER.includes(key)?' got':''):' unk'+(dark?' dk':''));
  el.style.backgroundImage=has?`url(img/${key}.webp)`:'none'; el.setAttribute('aria-label',has?nice(key):'Not found yet');}
 const fx=$('fx').getContext('2d'); let fxWas=true;
-const HEAVY=['rays','rays2','burst','rainbow','rareGlow','halo','shadow','flash','bgR'].map($);
+const HEAVY=['dim','spill','glowIn','rays','rays2','burst','rainbow','rareGlow','halo','shadow','flash','bgR'].map($);
 // ---------- maths
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), p=(t,a,b)=>cl((t-a)/(b-a)), lerp=(a,b,k)=>a+(b-a)*k;
 const eo=x=>1-Math.pow(1-x,3), ei=x=>x*x*x, eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, eo5=x=>1-Math.pow(1-x,5);
@@ -38,6 +38,11 @@ const env=(t,t0,d)=>t<t0||t>t0+d?0:Math.pow(1-(t-t0)/d,2);              // insta
 const pulse=(t,t0,d,up=.15)=>{const k=p(t,t0,t0+d);return k<=0||k>=1?0:(k<up?eo(k/up):1-eio((k-up)/(1-up)))};
 const hash=n=>{n=Math.sin(n*127.1+311.7)*43758.5453;return n-Math.floor(n)};
 // ---------- timeline (seconds)
+// jagged tear line across the pack (pack px). Top strip keeps everything above it, body everything below.
+const TEAR=(()=>{const pts=[];let sd=7;const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+ for(let x=0;x<=700;x+=28)pts.push([x,150+(r()-.5)*22+((x/28)%2?6:-6)]);return pts})();
+const TOPCLIP=`polygon(0 0,700px 0,${TEAR.slice().reverse().map(([x,y])=>`${x}px ${y}px`).join(',')})`;
+$('pBot').style.clipPath=`polygon(${TEAR.map(([x,y])=>`${x}px ${y-128}px`).join(',')},700px 952px,0 952px)`;
 const RY=860, PS=0.92, PY=-40, TEARY=960+PY+(150-540)*PS, CARDY=891;
 const T_ZOOM=CFG.t.zoom, T_CUT0=CFG.t.cutGate, TB=T_CUT0+0.3, T_C0=TB+CFG.t.firstCardDelay, D=CFG.t.cardStep, NC=PACK-1;
 const T_R=T_C0+NC*D, T_FLIP=T_R+CFG.t.informCharge, T_REV=T_FLIP+CFG.t.informFlip; let INF=false, RD=D, T_G=T_R+D;
@@ -47,13 +52,14 @@ function newPack(){
  const r=Math.random(), pick=o=>{const ks=Object.values(o);return ks[Math.floor(Math.random()*ks.length)]};
  KIND=r<LEG_RATE&&Object.keys(LEGENDS).length?'legend':r<LEG_RATE+INF_RATE?'inform':null; INF=!!KIND;
  if(KIND)ORDER[NC]=pick(KIND==='legend'?LEGENDS:INFORMS);
- $('rareTxt').textContent=KIND==='legend'?'LEGEND':'IN FORM'; $('wrap').classList.toggle('legend',KIND==='legend');
+ $('rareTxt').textContent=KIND==='legend'?'LEGEND':'IN FORM';
+ TINT=KIND==='legend'?'#ffd98a':KIND==='inform'?'#ff6680':'#ffffff'; $('wrap').style.setProperty('--tint',TINT); $('wrap').classList.toggle('legend',KIND==='legend');
  RD=INF?CFG.t.informTotal:D; T_G=T_R+RD;
  GEMS=ORDER.map((_,i)=>i===NC&&INF?4:1);
  NEW=ORDER.map(n=>!owned.has(n));
  cards.forEach((c,i)=>{c._img.src=`img/${ORDER[i]}.webp`;c._img.decode&&c._img.decode().catch(()=>{});c._img.alt=nice(ORDER[i]);c.classList.toggle('inf',SPECIALS.includes(ORDER[i]))});
 }
-let leave=0, KIND=null, tilt={x:0,y:0}, tiltT={x:0,y:0}, hold=null, gTilt=0;
+let TINT='#ffffff', leave=0, KIND=null, tilt={x:0,y:0}, tiltT={x:0,y:0}, hold=null, gTilt=0;
 let gates=[], clock=0, last=performance.now(), waiting=null, sliceDrag=null, sliceDrag0=0;
 let spin=0, spinTarget=0, autoT=0, carDrag=null;
 function setGates(){gates=[{t:T_ZOOM[0],k:'tap'},{t:T_CUT0,k:'swipe'}];
@@ -61,6 +67,18 @@ function setGates(){gates=[{t:T_ZOOM[0],k:'tap'},{t:T_CUT0,k:'swipe'}];
 function start(){newPack();setGates();clock=0;waiting=null;spinTarget=Math.round(spin);autoT=0;$('sum').classList.remove('on');}
 function release(){if(!waiting)return; const g=waiting; gates=gates.filter(x=>x!==g); waiting=null;}
 // ---------- particles: pure functions of t, so scrubbing / skipping always looks right
+const FOIL=[['#8c1a2b','#5e0f1c'],['#b8304a','#7a1a2f'],['#f4ecea','#bfb0ad'],['#e2bd63','#9c7a2c'],['#ffffff','#d8d0ce']];
+function foil(t,t0,x,y,n,sd){const dt=t-t0; if(dt<0||dt>2.6)return; fx.globalCompositeOperation='source-over';
+ for(let k=0;k<n;k++){const r1=hash(sd+k),r2=hash(sd+k*1.9+2),r3=hash(sd+k*2.7+5),r4=hash(sd+k*3.3+9);
+  const life=1.6+r3*1.0, a=dt/life; if(a>=1)continue;
+  const ang=-Math.PI*(0.15+0.7*r1), v=900+r2*1100, drag=Math.exp(-dt*2.4), dist=(1-drag)/2.4;
+  const px=x+(r4-.5)*560+Math.cos(ang)*v*dist+Math.sin(dt*5+k)*30*dt, py=y+Math.sin(ang)*v*dist+0.5*700*dt*dt*(0.6+0.4*r3);
+  const flip=Math.cos(dt*(7+r2*9)+k), c=FOIL[k%FOIL.length], w=16+r1*14, h=9+r4*8;
+  fx.save(); fx.translate(px,py); fx.rotate(r3*6+dt*(1.5+r1*3)); fx.scale(1,Math.max(0.08,Math.abs(flip)));
+  fx.globalAlpha=Math.min(1,(1-a)*3); fx.fillStyle=flip>0?c[0]:c[1]; fx.fillRect(-w/2,-h/2,w,h);
+  if(flip>0.85){fx.globalAlpha*=0.8;fx.fillStyle='#fff';fx.fillRect(-w/2,-h/2,w,h*0.35);}
+  fx.restore();}
+ fx.globalAlpha=1; fx.globalCompositeOperation='lighter';}
 function burst(t,t0,x,y,n,sd,o){const dt=t-t0; if(dt<0||dt>o.life)return;
  for(let k=0;k<n;k++){const r1=hash(sd+k),r2=hash(sd+k*1.7+3),r3=hash(sd+k*2.3+7),r4=hash(sd+k*3.1+11);
   const life=o.life*(0.45+0.55*r3), a=dt/life; if(a>=1)continue;
@@ -93,6 +111,7 @@ function render(t,rt){
  $('shadow').style.opacity=sel*(1-zoom)*ringIn;
  // pack: picks up exactly where the centre carousel pack sits, then glides to front
  const cut=p(t,T_CUT0,T_CUT0+0.3), fall=eio(p(t,TB+0.35,TB+1.15)), pk=$('pack');
+ pk.style.zIndex=t<TB+0.62?60:1; // cards rise from inside the pack, then sit in front of it as it drops
  pk.style.opacity=t>=T_ZOOM[0]&&t<TB+1.2&&!(waiting&&waiting.t===T_ZOOM[0])?1:0;
  const idle=(1-cut)*p(t,T_ZOOM[1]-0.2,T_ZOOM[1]+0.3);
  const ps=lerp(0.48,PS,back(zoom));
@@ -103,20 +122,29 @@ function render(t,rt){
  $('guide').style.opacity=atCut?0.45+0.45*Math.sin(rt*4):0;
  const fp=(rt*0.7)%1; $('finger').style.opacity=atCut&&sliceDrag==null?Math.sin(fp*Math.PI):0; $('finger').style.transform=`translateX(${-20+eio(fp)*700}px)`;
  const sl=sliceDrag!=null?sliceDrag:eo(cut);
- $('slice').style.width=(sl*780)+'px'; $('slice').style.opacity=(t<T_CUT0&&sliceDrag==null)?0:1-p(t,TB,TB+0.25);
- const tp=p(t,TB-0.02,TB+0.7);
- $('pTop').style.transform=`translate(${eo(tp)*520}px,${-eo(tp)*620+tp*tp*300}px) rotate(${eo(tp)*38}deg)`;
- // ---- the burst
- const hit=env(t,TB,0.55), bl=pulse(t,TB,1.1,.12);
+ // 1. light from inside: the seam glows as you cut, then splits open
+ const open=eo5(p(t,TB,TB+0.35)), gone=p(t,TB+0.45,TB+0.95);
+ $('slice').style.width=(sl*780)+'px';
+ $('slice').style.opacity=(t<T_CUT0&&sliceDrag==null)?0:(0.55+0.45*sl)*(1-gone);
+ $('slice').style.transform=`scaleY(${1+open*7})`;
+ $('glowIn').style.opacity=Math.max(sl*0.35*(t<TB?1:0), pulse(t,TB-0.02,1.0,.15)*0.6);
+ // 2. the strip tears off along the jagged line and curls away
+ const tp=p(t,TB-0.02,TB+0.85), tq=eo(tp);
+ $('pTop').style.transform=`translate(${tq*430}px,${-tq*540+tp*tp*420}px) perspective(900px) rotateX(${tq*-55}deg) rotateY(${tq*25}deg) rotate(${tq*28}deg)`;
+ $('pTop').style.opacity=1-p(t,TB+0.55,TB+0.85);
+ const torn=t>=TB-0.02; if($('pTop')._torn!==torn){$('pTop')._torn=torn;$('pTop').style.clipPath=torn?TOPCLIP:'none';}
+ // the room dims as the pack opens so the light reads
+ $('dim').style.opacity=Math.max(sl*0.22*(t<TB?1:0), pulse(t,TB-0.02,1.6,.12)*0.42);
+ // light spilling out of the opening only, attached to the pack
+ const sp=pulse(t,TB,1.15,.12);
+ $('spill').style.opacity=sp; $('spill').style.transform=`scaleY(${0.25+eo(p(t,TB,TB+0.6))*0.95}) scaleX(${0.85+0.25*open})`;
+ $('spillRays').style.transform=`rotate(${Math.sin(rt*0.8)*6}deg)`;
+ // 3. cards rise on a soft bloom (positioned at the opening)
+ const hit=env(t,TB,0.55), bl=pulse(t,TB+0.15,1.3,.2)*0.7;
  $('burst').style.top=TEARY+'px'; $('burst').style.opacity=bl;
- $('burst').style.transform=`scale(${0.25+eo5(p(t,TB,TB+0.9))*1.3})`;
- const ro=pulse(t,TB,1.5,.1);
- $('rays').style.top=TEARY+'px'; $('rays').style.opacity=ro*0.95;
- $('rays').style.transform=`rotate(${rt*22}deg) scale(${0.5+eo(p(t,TB,TB+1))*0.8})`;
- const rb=pulse(t,TB+0.05,1.4,.2);
- $('rainbow').style.top=(TEARY-900)+'px'; $('rainbow').style.opacity=rb*0.9;
- $('rainbow').style.transform=`scale(${0.6+eo(p(t,TB,TB+1.4))*0.6})`;
- let flash=Math.max(env(t,TB,0.4)*0.8, env(t,T_REV,0.6)*0.95*IR);
+ $('burst').style.transform=`scale(${0.3+eo(p(t,TB,TB+1.2))*0.75})`;
+ $('rays').style.opacity=0; $('rainbow').style.opacity=0;
+ let flash=Math.max(env(t,TB,0.25)*0.35, env(t,T_REV,0.6)*0.95*IR);
  // camera: shake + punch-in on the tear and on the rare reveal
  const charge=INF?p(t,T_R+0.35,T_FLIP)*(t<T_FLIP?1:0):0;
  const amp=(hit*26+env(t,T_REV,0.5)*20*IR+charge*charge*7)*CFG.fx.shake;
@@ -136,7 +164,7 @@ function render(t,rt){
    const vis0=i===0?TB+0.3:sPrev+0.25, vis1=isR?T_G+0.2:s+D;
    if(t<vis0||t>=vis1){c.style.opacity=0;c._new.style.opacity=0;return;}
    let f, y, sc, x=0, rz=0, ryd=isR?180:0, rxd=0, op;
-   if(i===0){f=p(t,TB+0.35,T_C0+0.25); y=lerp(420,0,back(f)); sc=lerp(0.64,1,eo(f)); op=p(t,TB+0.4,TB+0.6);}
+   if(i===0){f=p(t,TB+0.3,T_C0+0.25); y=lerp(230,0,back(f)); sc=lerp(0.6,1,eo(f)); op=p(t,TB+0.32,TB+0.5);}
    else{f=eo(p(t,s-0.3,s+0.2)); y=lerp(52,0,f); sc=lerp(0.92,1,f); op=p(t,sPrev+0.25,sPrev+0.55);}
    const dimv=i===0?0:(1-f)*0.5;
    if(!isR){const o=ei(p(t,s+D-0.3,s+D)); x=-o*1350; y-=o*140; rz=-o*20; op*=1-p(t,s+D-0.08,s+D);}
@@ -147,8 +175,8 @@ function render(t,rt){
      const h=(KIND==='legend'?0.07:0.2)*p(t,T_REV,T_REV+0.4); c._holo.style.opacity=h; c._holo.style.backgroundPosition=gTilt>0.02?`${50+tilt.y*3}% ${50-tilt.x*3}%`:`${50+50*Math.sin(rt*2.6)}% ${50+50*Math.cos(rt*1.9)}%`;
      c._foil.style.opacity=0.16*p(t,T_REV,T_REV+0.4);}
    const settled=f*(isR?p(t,T_REV,T_REV+0.6):1)*(1-p(t,s+D-0.29,s+D-0.2)*(isR?0:1));
-   const hb=c.classList.contains('inf')?(ORDER[i].startsWith('LEG_')?0.16:0.24):0.42;
-   c._holo.style.opacity=hb*settled; c._holo.style.backgroundPosition=`${50+tilt.y*2.4+16*Math.sin(rt*0.7+i)}% ${50-tilt.x*2.4+8*Math.cos(rt*0.5)}%`;
+   const hb=c.classList.contains('inf')?(ORDER[i].startsWith('LEG_')?0.16:0.24):0.3;
+   c._holo.style.opacity=hb*settled*(0.75+0.25*gTilt); c._holo.style.backgroundPosition=`${50+tilt.y*2.4+16*Math.sin(rt*0.7+i)}% ${50-tilt.x*2.4+8*Math.cos(rt*0.5)}%`;
    ryd+=Math.sin(rt*1.1)*5*settled*(1-gTilt)+tilt.y*settled; rxd=Math.cos(rt*0.9)*3*settled*(1-gTilt)+tilt.x*settled;
    c.style.opacity=op;
    c.style.transform=`translate3d(${x}px,${y}px,0) rotate(${rz}deg) rotateY(${ryd}deg) rotateX(${rxd}deg) scale(${sc})`;
@@ -163,11 +191,11 @@ function render(t,rt){
  $('hintC').style.opacity=waiting&&waiting.k==='tap'&&t>T_C0&&t<T_G?0.45+0.35*Math.sin(rt*4):0;
  $('hintC').style.color=rbg>0.5?'#ffe6ee':'#8c1a2b';
  // particles
- const fxOn=(t>TB-0.05&&t<TB+1.6)||(t>T_C0&&t<T_R+0.1)||(INF&&t>T_R+0.3&&t<T_REV+1.9);
+ const fxOn=(t>TB-0.05&&t<TB+2.7)||(t>T_C0&&t<T_R+0.1)||(INF&&t>T_R+0.3&&t<T_REV+1.9);
  if(fxOn||fxWas){fx.setTransform(1,0,0,1,0,0); fx.clearRect(0,0,540,960);} fxWas=fxOn; $('fx').style.visibility=fxOn?'visible':'hidden';
  if(fxOn){ fx.setTransform(.5,0,0,.5,0,0); fx.globalCompositeOperation='lighter'; fx.lineCap='round';
- burst(t,TB,540,TEARY,CFG.fx.tearSparks,1,{a0:-Math.PI*0.97,a1:-Math.PI*0.03,v:2300,w:620,g:1500,life:1.5,s:9,cols:['#ffffff','#ffe2a8','#ffb3c4','#ffffff','#ff7d95']});
- burst(t,TB,540,TEARY,CFG.fx.tearGlitter,500,{a0:-Math.PI,a1:Math.PI,v:900,w:640,g:300,life:1.1,s:14,cols:['#ffffff','#fff0d0']});
+ foil(t,TB,540,TEARY,CFG.fx.confetti,1);
+ burst(t,TB,540,TEARY,CFG.fx.tearGlints,500,{a0:-Math.PI*0.9,a1:-Math.PI*0.1,v:1500,w:600,g:500,life:0.9,s:7,cols:['#ffffff',TINT]});
  for(let i=1;i<(INF?NC:PACK);i++)burst(t,T_C0+i*D-0.05,540,CARDY,CFG.fx.cardSparks,900+i*50,{a0:-Math.PI,a1:Math.PI,v:1300,w:500,g:600,life:0.8,s:6,cols:['#ffffff','#ffd3dc']});
  if(INF)burst(t,T_REV,540,CARDY,CFG.fx.informSparks,2000,{a0:-Math.PI,a1:Math.PI,v:2600,w:300,g:900,life:1.8,s:10,cols:['#fff4cc','#ffd166','#ffffff','#ffb347','#ffe9a8']});
  if(charge>0){for(let k=0;k<18;k++){const a=hash(k*9.1)*6.283+rt*0.6, ph=(rt*0.9+hash(k*3.3))%1, R=700*(1-eo(ph));
