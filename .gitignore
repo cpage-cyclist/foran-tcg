@@ -7,3 +7,5 @@ cards/inform/preview.jpg
 __pycache__/
 .DS_Store
 tools/shots/
+cards/legend/legend.png
+cards/legend/legend.html
