@@ -1,0 +1,8 @@
+cards/inform/*.png
+!cards/inform/dany.png
+!cards/inform/dom.png
+!cards/inform/hucks.png
+cards/inform/rw.html
+cards/inform/preview.jpg
+__pycache__/
+.DS_Store

@@ -1,0 +1,32 @@
+# Foran TCG
+
+Foran CT's 2027 rider trading cards and the "open a pack" web page riders use on their phones.
+
+## What's here
+
+```
+site/                     ← what Netlify publishes (netlify.toml: publish = "site")
+  index.html              pack-opening page (carousel → swipe to tear → 5 cards → collection)
+  img/                    card fronts (Firstname_Lastname.webp), informs (INF_*.webp),
+                          Back.webp, pack.webp, foran.webp
+cards/inform/             how the inform cards are made
+  make_informs.py         renders INF_*.webp in the Race Winner layout (needs Playwright + Pillow)
+  make_black_map.py       turns map_red.jpg into map_black.jpg (black with faint red roads)
+  dany.png, dom.png, …    rider cut-out photos
+```
+
+The 15 base cards are designed on the Claude design canvas "Foran CT Rider Card 2027" and exported into `site/img/`.
+
+## Rules in the page
+
+- Packs hold 5 cards. 1 in 5 packs has an inform in the 5th slot (`INF_RATE` in `index.html`), with the dark reveal.
+- Collection is 15 base + 3 inform = 18. Unfound cards show as "?"; informs sit behind their rider's slot.
+- Each phone keeps its own collection in the browser (localStorage key `foran27`).
+
+## Add an inform
+
+1. Put the rider's cut-out PNG in `cards/inform/`.
+2. Add an entry to the `R` list in `make_informs.py` (photo, head position, stats, boosts, race and date).
+3. Run `python3 cards/inform/make_informs.py`. It writes `site/img/INF_<Name>.webp`.
+4. In `site/index.html`, add the rider to `INFORMS`.
+5. Push. Netlify redeploys.
