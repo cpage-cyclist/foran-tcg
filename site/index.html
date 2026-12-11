@@ -13,7 +13,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f1e3e6;touch-action:n
 #wrap{position:fixed;inset:0;overflow:hidden}
 #bgL{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 42%,#ffffff 0%,#f8f0f2 38%,#eedde1 70%,#e3cbd0 100%)}
 #bgR{position:absolute;inset:0;opacity:0;background:radial-gradient(110% 75% at 50% 46%,#b8405e 0%,#7a1a35 42%,#3d0819 80%,#2a0410 100%)}
-#stage{position:absolute;left:50%;top:50%;width:1080px;height:1920px;perspective:2400px;font-family:Montserrat,sans-serif;transform-origin:50% 50%}
+#stage{position:absolute;left:0;top:0;width:1080px;height:1920px;perspective:2400px;font-family:Montserrat,sans-serif}
 #cam{position:absolute;inset:0;transform-origin:50% 45%;will-change:transform}
 .soft{position:absolute;border-radius:50%;pointer-events:none}
 #halo{left:540px;top:860px;width:900px;height:900px;margin:-450px 0 0 -450px;background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(255,240,244,.55) 32%,rgba(255,230,236,0) 66%)}
@@ -105,7 +105,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f1e3e6;touch-action:n
 const ALL=['Charles_Page','Thomas_Quaid','Christo_Chilton','Craig_Macauley','Danylo_Riwnyj','Dom_Jackson','Jack_Lockwood','Jordan_Giles','Liam_Crowley','Nathan_Levitt','Nick_Tyrie','Ollie_Hucks','Ollie_Snodden','Tobias_Dahlhaus','Tom_Doig'];
 const PACK=5, INFORMS={Danylo_Riwnyj:'INF_Danylo_Riwnyj',Dom_Jackson:'INF_Dom_Jackson',Ollie_Hucks:'INF_Ollie_Hucks'}, TOTAL=ALL.length+Object.keys(INFORMS).length, INF_RATE=0.2;
 const $=id=>document.getElementById(id);
-function fit(){const s=Math.min(innerWidth/1080,innerHeight/1920);$('stage').style.transform=`translate(-50%,-50%) scale(${s})`;window.SC=s}
+// Size the 1080x1920 stage with CSS zoom (not a scale transform) so iPhone Safari/Chrome draw
+// layers at their on-screen size. A scale transform made WebKit rasterise every layer at full
+// 1080px x 3 retina and run out of memory.
+function fit(){const s=Math.min(innerWidth/1080,innerHeight/1920), st=$('stage');
+ st.style.zoom=s; window.SC=s; window.OX=(innerWidth-1080*s)/2; window.OY=(innerHeight-1920*s)/2;
+ st.style.left=(window.OX/s)+'px'; st.style.top=(window.OY/s)+'px';}
 addEventListener('resize',fit);fit();
 let owned=new Set();
 try{owned=new Set(JSON.parse(localStorage.getItem('foran27')||'[]'))}catch(e){}
@@ -289,7 +294,7 @@ function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;const rt=no
  spin+=(spinTarget-spin)*Math.min(1,dt*(carDrag?18:5));
  render(clock,rt);requestAnimationFrame(frame);}
 // ---------- input
-const stagePt=e=>{const r=$('stage').getBoundingClientRect();return {x:(e.clientX-r.left)/window.SC,y:(e.clientY-r.top)/window.SC}};
+const stagePt=e=>({x:(e.clientX-window.OX)/window.SC,y:(e.clientY-window.OY)/window.SC});
 $('stage').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return; const pt=stagePt(e);
  if(waiting&&waiting.t===T_ZOOM[0]){carDrag={x0:pt.x,t0:spinTarget,moved:false};return;}
  if(waiting&&waiting.k==='swipe'){sliceDrag=0;sliceDrag0=pt.x;return;}
