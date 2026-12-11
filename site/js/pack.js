@@ -189,7 +189,7 @@ function render(t,rt){
  $('skip').style.display=t>T_C0&&t<T_G?'block':'none';
 }
 function finish(){ORDER.forEach(n=>owned.add(n));save();
- grid.forEach((d,i)=>{const n=ALL[i], ik=INFORMS[n], top=d.querySelector('.top'), und=d.querySelector('.under');
+ grid.forEach((d,i)=>{const n=SLOTS[i], ik=INFORMS[n], top=d.querySelector('.top'), und=d.querySelector('.under');
    if(LEGENDS[n]){setGC(top,LEGENDS[n],false,true);return;}
    if(ik&&owned.has(ik)){setGC(top,ik,false,false);setGC(und,n,true,false);}
    else{setGC(top,n,false,false);setGC(und,ik,true,true);}});
